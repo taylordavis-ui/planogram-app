@@ -55,7 +55,7 @@ const PSRC='From the "Michigan weak sellers by location" sheet: 30 days of Seed 
 function pLine(q,go){const st=pState(q.key);const to=q.to?`${esc(iname(q.to))} <span class="mute">(${esc(q.to)})</span> at ${money(q.p)}`:'<b>empty the spot</b>';
  return `<div class="prow ${st}" data-row="${esc(q.key)}"><button class="pg" data-pg="${esc(q.key)}">${go}</button> <span class="ptag k">${esc(q.kind)}</span>${/approved/i.test(q.st)?' <span class="ptag">Approved in sheet</span>':''}<br>${esc(iname(q.from)||'Empty')} <span class="mute">(${q.u} sold)</span> → ${to}<br><span class="mute">${esc(q.why)}${q.note?' · '+esc(q.note):''}</span>
  <div class="pa">${st?`<span class="mute">${st==='used'?'Added to your planned changes.':'Skipped.'}</span><button class="btn ghost sm" data-pz="${esc(q.key)}">Undo</button>`:`<button class="btn sm" data-pu="${esc(q.key)}">Use it</button><button class="btn ghost sm" data-ps="${esc(q.key)}">Skip</button>`}</div></div>`}
-function pHead(n,all,used,skip){return `<p class="mute" style="font-size:14px">${PSRC}</p><p><b>${n}</b> waiting${used?` · <b>${used}</b> added to planned changes`:''}${skip?` · <b>${skip}</b> skipped`:''}. Dashed orange spots have a proposal.</p><div class="btns">${n?`<button class="btn sm" data-pa="all">Use all ${n}</button>`:''}${used||skip?`<button class="btn ghost sm" data-pa="undoall">Undo all ${used+skip}</button>`:''}<button class="btn ghost sm" data-pa="pv" aria-pressed="${!!S.ppv}">${S.ppv?'Show current':'Preview proposed'}</button></div>`}
+function pHead(n,all,used,skip){const src=PR&&PR.asof?`Suggestions from 30 days of Seed sales, updated ${new Date(PR.asof+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}. Nothing here is in Seed yet.`:PSRC;return `<p class="mute" style="font-size:14px">${esc(src)}</p><p><b>${n}</b> waiting${used?` · <b>${used}</b> added to planned changes`:''}${skip?` · <b>${skip}</b> skipped`:''}. Dashed orange spots have a proposal.</p><div class="btns">${n?`<button class="btn sm" data-pa="all">Use all ${n}</button>`:''}${used||skip?`<button class="btn ghost sm" data-pa="undoall">Undo all ${used+skip}</button>`:''}<button class="btn ghost sm" data-pa="pv" aria-pressed="${!!S.ppv}">${S.ppv?'Show current':'Preview proposed'}</button></div>`}
 function drawProps(){const L=vProps(S.mid),N=PR.vn[S.mid]||[];$('propCard').hidden=!L.length&&!N.length;if($('propCard').hidden)return;
  const n=L.filter(q=>!pState(q.key)).length,u=L.filter(q=>pState(q.key)==='used').length;$('phead').innerHTML=pHead(n,L.length,u,L.length-n-u);
  $('plist').innerHTML=N.map(a=>`<div class="pnote"><b>${esc(a[0])}:</b> ${esc(a[1])}</div>`).join('')+L.map(q=>pLine(q,'Coil '+esc(q.c))).join('')}
@@ -165,7 +165,7 @@ function pick(c){
  if(S.swap&&S.swap!==c){const all=slots(S.mid);const a=all.find(s=>s.c===S.swap),b=all.find(s=>s.c===c);const prev=snap(S.mid);
   setEdit(S.mid,a.c,{code:b.code,p:b.p});setEdit(S.mid,b.c,{code:a.code,p:a.p});
   S.log.push({mid:S.mid,prev,text:`Swap coil ${a.c} (${iname(a.code)||'empty'}) with coil ${b.c} (${iname(b.code)||'empty'})`});S.swap=null;S.sel=c;drawAll();return}
- S.sel=c;S.swap=null;drawAll()}
+ S.sel=c;S.swap=null;drawAll();if(matchMedia('(max-width:900px)').matches){const d=$('detail');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}}
 $('glass').addEventListener('click',e=>{const b=e.target.closest('.sl');if(b)pick(b.dataset.c)});
 $('ins').addEventListener('click',e=>{const b=e.target.closest('.rk');if(b){pick(b.dataset.c);$('cab').scrollIntoView({block:'nearest',behavior:'smooth'})}});
 function itemChanged(prefix){const c=pickedCode(prefix+'it');if(c&&c!==true){$(prefix+'p').value=(+iprice(c)||0).toFixed(2);const ph=$(prefix==='v'?'detail':'mDetail').querySelector('.photo .ph');if(ph)ph.outerHTML=phHTML(c)}}
@@ -230,4 +230,38 @@ const start=async d=>{try{const k=JSON.parse(localStorage.getItem(KEY)||'null');
 window.plgGate().then(()=>start({}));
 }
 </script>
+<button id="toMachine" type="button" hidden style="position:fixed;right:14px;bottom:18px;z-index:50;border:0;border-radius:999px;padding:12px 16px;font-weight:800;background:var(--teal);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)">↑ Machine</button>
+<script>(()=>{const b=document.getElementById('toMachine');const upd=()=>{const c=document.getElementById(document.getElementById('mkt')&&getComputedStyle(document.getElementById('mkt')).display!=='none'?'floor':'cab');if(!c){b.hidden=true;return}const r=c.getBoundingClientRect();b.hidden=!(matchMedia('(max-width:900px)').matches&&r.bottom<0)};addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);b.onclick=()=>{const c=document.getElementById(getComputedStyle(document.getElementById('mkt')).display!=='none'?'floor':'cab');c&&c.scrollIntoView({behavior:'smooth',block:'start'})}})()</script>
+<style>
+/* phones: smaller, tap-friendly machine view */
+@media (max-width:640px){
+ body{font-size:15px}
+ h1{font-size:26px!important;line-height:1.15}
+ #sub{display:none}
+ .wrap{padding-left:10px!important;padding-right:10px!important}
+ #modes button{padding:8px 12px;font-size:15px}
+ #pick{gap:8px}
+ #pick label{width:100%}
+ #pick .inp,#pick select{width:100%}
+ #newBtn{width:100%}
+ .bar{gap:6px}
+ .bar label{font-size:13px}
+ #cab{min-width:0!important;padding:8px;border-radius:10px}
+ #cabtop{font-size:12px;padding:0 2px 6px;flex-wrap:wrap}
+ #glass{padding:6px;gap:6px}
+ .tray{gap:3px;padding:4px 3px 6px;border-bottom-width:4px}
+ .sl{min-height:0;padding:3px 3px 4px;border-radius:5px}
+ .sl .c{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+ .sl .n{display:none}
+ .ph{height:44px;margin:1px 0 2px}
+ .ph img{max-height:40px}
+ .ph.none,.ph.empty{font-size:10px}
+ .sl .m{font-size:11px;flex-direction:column}
+ .sl .m span:nth-child(2){display:none}
+ .sl .pb{font-size:9px;padding:0 3px}
+ .sl.ed::before{display:none}
+ .card{padding:12px;border-radius:12px}
+ #legend{font-size:12px;gap:8px}
+}
+</style>
 </body></html>
