@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vending planograms</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1b1a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="A planogram planner for vending machines and micro markets. Pick any machine to see it drawn tray by tray with product photos, price and par in each coil, or start a blank machine by model for a new account. Change items from a drop-down, swap coils and copy the change list. A market builder lets you add shelving units, peg walls with hooks or baskets, and kiosk stands, then fill each spot with products.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3ece8);--mute:light-dark(#5e5450,#b9aca6);--teal:light-dark(#0d7680,#3fb7bf);--claret:light-dark(#990f3d,#ff6f97);--card:light-dark(#fff6f3,#271d19);--line:light-dark(#e9c3b8,#4a3a33);--cab:#25282d;--cab2:#33373e;--glass:#151719;--slot:#2c3036;--slotink:#eef0f2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.scroll{overflow-x:auto}
+.btn{border:2px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px;border-width:1.5px}
+.btn:disabled{opacity:.4;cursor:default}
+.inp{font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card);min-height:44px}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<script>
+var TEAM={code:'',name:'',bundle:null};
+window.PLG_API='https://script.google.com/macros/s/AKfycbxiRm0f8uecz93tJ0EN5ZSZ1dSsagxPU0VTkSA9bvT-OLaCokJ0TvgaRirHGbFfXwvl/exec';
+(function(){
+ const API=window.PLG_API;
+ const get=async q=>{const r=await fetch(API+'?'+q+'&t='+Date.now());return r.json()};
+ function cached(){try{return JSON.parse(localStorage.getItem('plg-data')||'null')}catch(e){return null}}
+ async function loadData(code){
+  const c=cached();let st=null;
+  try{const x=await get('action=stamp&code='+encodeURIComponent(code));if(!x.ok)throw new Error(x.error);st=x.stamp}
+  catch(e){if(String(e.message)==='code')throw e;if(c&&c.code===code)return c.bundle;throw new Error('offline')}
+  if(c&&c.code===code&&c.stamp===st)return c.bundle;
+  const x=await get('action=data&code='+encodeURIComponent(code));if(!x.ok)throw new Error(x.error);
+  try{localStorage.setItem('plg-data',JSON.stringify({code,stamp:x.stamp,bundle:x.bundle}))}catch(e){}
+  return x.bundle}
+ window.plgGate=()=>new Promise(async done=>{
+  const g=document.getElementById('gate'),f=document.getElementById('gform'),msg=document.getElementById('gmsg');
+  const tryOpen=async(code,name,quiet)=>{try{TEAM.bundle=await loadData(code);TEAM.code=code;TEAM.name=name;
+    try{localStorage.setItem('plg-team',JSON.stringify({code,name}))}catch(e){}g.style.display='none';done();return true}
+   catch(e){if(!quiet)msg.textContent=e.message==='code'?'That team code did not work. Check it and try again.':e.message==='nodata'?'The planograms have not been loaded yet. Ask the office.':'Could not load the planograms. Check your connection and try again.';return false}};
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('plg-team')||'null')}catch(e){}
+  if(saved&&saved.code&&await tryOpen(saved.code,saved.name||'',true))return;
+  g.style.display='grid';if(saved&&saved.name)document.getElementById('gname').value=saved.name;
+  f.onsubmit=async e=>{e.preventDefault();msg.textContent='Opening…';const code=document.getElementById('gcode').value.trim().toLowerCase(),name=document.getElementById('gname').value.trim();
+   if(!name){msg.textContent='Add your name so the team can see who saved a change.';return}await tryOpen(code,name,false)}});
+ window.plgSignOut=()=>{try{localStorage.removeItem('plg-team');localStorage.removeItem('plg-data')}catch(e){}location.reload()};
+ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();
+</script>
+<div id="gate" style="position:fixed;inset:0;z-index:999;background:var(--bg,#fbe9e4);display:none;place-items:center;padding:24px">
+ <form id="gform" style="max-width:360px;width:100%;display:grid;gap:12px">
+  <h1 style="margin:0">Vending planograms</h1>
+  <p class="mute" style="margin:0">Enter the team code from the office. You only need to do this once on this device.</p>
+  <label style="display:grid;gap:4px">Team code<input id="gcode" autocomplete="off" autocapitalize="none" spellcheck="false" required style="font-size:18px;padding:10px"></label>
+  <label style="display:grid;gap:4px">Your name<input id="gname" autocomplete="name" style="font-size:18px;padding:10px"></label>
+  <button class="btn" type="submit" style="font-size:18px;padding:12px">Open</button>
+  <p id="gmsg" role="alert" style="margin:0;min-height:1.4em"></p>
+ </form>
+</div>
+
+
+<style>
+header h1{font-weight:800;font-size:clamp(32px,5vw,46px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:72ch}
+#modes{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+#modes button{border:2px solid var(--ink);background:transparent;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:800;font-size:17px}
+#modes button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band" style="padding-bottom:12px"><div class="wrap">
+<h1>Vending planograms</h1>
+<p class="mute" style="font-size:14px;margin:2px 0 6px"><span id="sync" aria-live="polite">Loading…</span> · <button type="button" onclick="plgSignOut()" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">Sign out</button></p>
+<p id="sub">Every Michigan machine's live planogram from Seed, pulled Dec 18, 2026. Plan changes with the item drop-down, start a blank machine for a new account, or build a market.</p>
+<div id="modes" role="tablist"><button id="mVend" role="tab" aria-selected="true">Vending machines</button><button id="mMkt" role="tab" aria-selected="false">Markets</button></div>
+</div></header>
+
+<style>
+#pick{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+#pick label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#find{width:min(300px,100%)}
+#pick>label{flex:0 1 auto}#route{width:15em}#acct{width:min(330px,80vw)}#mach{width:min(380px,80vw)}
+#pick .or{color:var(--mute);font-size:14px;padding-bottom:12px}
+#pick .brk{flex-basis:100%;height:0}
+#newbox{display:none;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px;padding:12px;border:2px dashed var(--line);border-radius:12px}
+#newbox.on{display:flex}
+#newbox label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+</style>
+<section class="band" id="vendTop" style="padding-top:4px;padding-bottom:8px"><div class="wrap">
+ <div id="pick">
+  <label for="route">1. Route<select id="route" class="inp"></select></label>
+  <label for="acct">2. Account<select id="acct" class="inp"></select></label>
+  <label for="mach">3. Machine<select id="mach" class="inp"></select></label>
+  <span class="brk"></span>
+  <label for="find">Or search any machine<input id="find" class="inp" list="mlist" autocomplete="off" placeholder="Account, asset # or model"></label>
+  <datalist id="mlist"></datalist>
+  <button class="btn ghost" id="newBtn">New machine for a new account</button>
+ </div>
+ <div id="newbox">
+  <label for="nName">Account / location name<input id="nName" class="inp" placeholder="e.g. Acme Corp breakroom"></label>
+  <label for="nFam">Machine model<select id="nFam" class="inp"></select></label>
+  <button class="btn" id="nGo">Create blank machine</button>
+  <button class="btn ghost" id="nCancel">Cancel</button>
+ </div>
+</div></section>
+
+<style>
+#work{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start}
+@media(max-width:900px){#work{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:8px 14px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar label{font-size:14px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.bar input{width:64px;font-size:16px;padding:6px 8px;border:2px solid var(--line);border-radius:8px;background:var(--card)}
+#cab{background:linear-gradient(90deg,var(--cab),var(--cab2) 60%,var(--cab));border-radius:14px;padding:14px;min-width:560px;box-shadow:0 14px 0 -6px rgba(0,0,0,.25)}
+#cabtop{display:flex;justify-content:space-between;gap:10px;color:#cfd3d8;font-size:13px;padding:0 4px 10px}
+#cabtop b{color:#fff;font-weight:800;font-size:14px}
+#glass{background:var(--glass);border-radius:8px;padding:10px;display:grid;gap:10px;box-shadow:inset 0 0 0 2px #0b0c0d}
+.zone{font-size:13px;color:#9aa3ad;margin:2px 2px -4px}
+.tray{display:grid;gap:4px;padding:6px 6px 10px;border-bottom:5px solid #4b5059;border-radius:4px;background:linear-gradient(#1b1e21,#202327)}
+.sl{position:relative;background:var(--slot);color:var(--slotink);border:2px solid transparent;border-radius:6px;padding:5px 6px 6px;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.sl .c{font-size:13px;font-weight:800;opacity:.75}
+.ph{height:76px;background:#fff;border-radius:4px;display:grid;place-items:center;overflow:hidden;margin:2px 0 3px}
+.ph img{max-width:100%;max-height:72px;object-fit:contain;display:block}
+.ph.none{background:#3a3f46;color:#c4cad1;font-size:13px;text-align:center;padding:4px;line-height:1.15}
+.ph.empty{background:repeating-linear-gradient(135deg,#2a2e33 0 6px,#30353b 6px 12px);color:#9aa3ad;font-size:13px}
+.sl .n{font-size:13px;line-height:1.2;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sl .m{margin-top:auto;font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:6px;line-height:1.25}
+.sl .m b{font-weight:800}
+.sl.spiral::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:4px;background:repeating-linear-gradient(90deg,#8b929b 0 3px,transparent 3px 9px);opacity:.6}
+.sl[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--teal)}
+.sl.out{outline:3px solid var(--claret);outline-offset:-3px}
+.sl.ed::before{content:"changed";position:absolute;top:4px;right:6px;font-size:13px;font-weight:700;color:#ffd5df}
+.sl.swapsrc{border-style:dashed;border-color:#fff}
+#legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px;color:var(--mute)}
+#legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+#cabnote{font-size:14px;color:var(--mute);margin-top:8px}
+aside{display:grid;gap:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:20px;font-weight:800;margin-bottom:10px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px 16px}
+#stats div b{display:block;font-size:clamp(20px,2.2vw,26px);font-weight:800;line-height:1.05}
+#stats div span{font-size:13px;color:var(--mute)}
+.verdict{padding:10px 12px;border-radius:10px;font-weight:600;margin:8px 0}
+.v-out{background:color-mix(in srgb,var(--claret) 14%,transparent);color:var(--claret)}
+.v-slow{background:color-mix(in srgb,var(--mute) 16%,transparent)}
+.v-ok{background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)}
+.det dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}
+.det dt{color:var(--mute);font-size:14px}
+.det dd{margin:0;font-weight:600}
+.det form{display:grid;gap:8px}
+.det label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+.det input{font-size:16px;padding:9px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.photo{display:flex;gap:12px;align-items:center;margin:10px 0}
+.photo .ph{width:96px;height:96px;flex:none}
+.photo .ph img{max-height:92px}
+.photo label{font-size:14px}
+.photo input{font-size:14px;max-width:100%}
+.sl.pr,.msl.pr{outline:3px dashed #d97706;outline-offset:-3px}.sl.pv,.msl.pv{outline:3px solid #d97706;outline-offset:-3px}
+.pb{display:inline-block;align-self:flex-start;font-size:12px;font-weight:800;background:#f0a43a;color:#1a1817;border-radius:4px;padding:0 5px;line-height:18px}
+#plist,#mplist{max-height:460px;overflow:auto;margin-top:6px}
+.prow{border-top:1px solid var(--line);padding:7px 0;font-size:14px;line-height:1.35}.prow.used,.prow.skip{opacity:.6}
+.prow{cursor:pointer}.prow:hover{background:light-dark(#f3f1ee,#26231f)}.prow .pa{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.prow .pg{font:inherit;font-weight:800;background:none;border:0;padding:0;color:var(--teal);cursor:pointer;text-decoration:underline}
+.ptag{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:0 5px;background:var(--teal);color:#fff}.ptag.k{background:#f0a43a;color:#1a1817}
+.fitl{font-size:14px;margin:6px 0 0;padding:4px 8px;border-radius:6px;background:light-dark(#e6f3f4,#183235)}
+.pnote{font-size:14px;background:light-dark(#fff0d6,#3a2e17);border-radius:6px;padding:6px 8px;margin:6px 0}.psec{font-weight:800;margin-top:10px;font-size:14px}
+.clist ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px}
+.msg{font-size:14px;color:var(--teal);min-height:1.4em}
+</style>
+<section class="band" id="vend" style="padding-top:8px"><div class="wrap" id="work">
+<div>
+ <div class="bar">
+  <div class="seg" role="group" aria-label="View">
+   <button id="vStock" aria-pressed="true">Stocking view</button><button id="vSales" aria-pressed="false">Sales view</button>
+  </div>
+  <label for="visit">Days between visits <input id="visit" type="number" min="1" max="30" value="7" inputmode="numeric"></label>
+  <label for="slow">Slow below <input id="slow" type="number" min="0" max="60" value="4" inputmode="numeric"> sold / 30 days</label>
+ </div>
+ <div class="scroll"><div id="cab"><div id="cabtop"></div><div id="glass"><p style="color:#cfd3d8;margin:20px">Loading machines…</p></div></div></div>
+ <div id="legend"></div>
+ <div id="cabnote"></div>
+</div>
+<aside>
+ <div class="card"><h2 id="mname">Machine</h2><div id="stats"></div></div>
+ <div class="card det" id="detail"></div>
+ <div class="card clist" id="propCard" hidden><h2>Proposed changes</h2><div id="phead"></div><div id="plist"></div></div>
+ <div class="card clist"><h2>Planned changes</h2><div id="clist"></div>
+  <div class="btns"><button class="btn" id="copy">Copy change list</button><button class="btn" id="toSeed">Send changes to Seed</button><button class="btn ghost" id="undo">Undo last</button><button class="btn ghost" id="reset">Clear all</button><button class="btn ghost" id="delNew" hidden>Delete this new machine</button></div>
+  <div class="msg" id="msg" aria-live="polite"></div>
+ </div>
+</aside>
+</div></section>
+
+<style>
+#mkt{display:none}
+#mktTop{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+#mktTop label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+#addfx{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 16px}
+#floor{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;padding:18px;border-radius:14px;background:color-mix(in srgb,var(--card) 60%,transparent);min-height:220px;border:2px solid var(--line)}
+.fx{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;width:max-content;max-width:100%}
+.fx.sel{border-color:var(--teal)}
+.fxhead{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fxhead input{font-weight:800;font-size:16px;border:0;border-bottom:2px solid var(--line);background:transparent;padding:4px 2px;width:12em}
+.unit{background:#d9dcdf;border:6px solid #8d939a;border-top-width:10px;border-radius:4px;padding:6px;display:grid;gap:4px}
+.unit.peg{background:#c9a777 radial-gradient(circle,#6d5637 1.6px,transparent 2px) 0 0/16px 16px;border-color:#7a6040}
+.unit.kiosk{border-color:#4b5059;background:#e9ebee}
+.unit.cooler,.unit.food,.unit.freezer{background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(220,235,242,.35) 40%,rgba(255,255,255,.55)) ,#dfeef3;border:9px solid #2b2f35;border-top-width:22px;border-radius:6px;position:relative}
+.unit.food{border-color:#3d4a3f}.unit.freezer{border-color:#a9b9c9;background:#eef5fa}
+.unit.cooler::before,.unit.food::before,.unit.freezer::before{content:attr(data-lbl);position:absolute;top:-19px;left:6px;font-size:12px;font-weight:800;color:#fff;letter-spacing:.04em}
+.unit.freezer::before{color:#1a1817}
+.unit.cooler .mrow,.unit.food .mrow,.unit.freezer .mrow{border-bottom:4px solid #9aa6ae;min-height:90px}
+.unit.coffee{background:#2b2f35;border:0;color:#cfd3d8;border-radius:8px;padding:14px;min-width:120px;min-height:160px;display:grid;place-items:center;font-weight:700}
+.kscreen{background:#1b1e21;color:#9aa3ad;border-radius:8px;height:74px;display:grid;place-items:center;font-size:13px;margin:0 auto 6px;width:120px;border:4px solid #33373e}
+.mrow{display:flex;align-items:flex-end;gap:4px;padding:4px 4px 0;border-bottom:6px solid #8d939a;min-height:96px}
+.unit.peg .mrow{border-bottom:0;align-items:flex-start;padding-top:12px;position:relative;min-height:100px}
+.mrow.hook .msl{position:relative}
+.mrow.hook .msl::before{content:"";position:absolute;top:-11px;left:50%;width:4px;height:12px;margin-left:-2px;background:#4b5059;border-radius:2px}
+.mrow.basket{border:3px solid #3f444b!important;border-top:0!important;background:repeating-linear-gradient(90deg,rgba(63,68,75,.35) 0 2px,transparent 2px 14px),rgba(255,255,255,.25);border-radius:0 0 10px 10px;padding:4px 4px 6px;margin-top:6px}
+.unit.peg .mrow.shelf{border-bottom:7px solid #2b2f35;padding-top:6px;min-height:84px}
+.msl .ph.fac{display:flex;align-items:stretch;gap:4px;padding:0;background:transparent;box-shadow:none}.msl .ph.fac .f1{flex:1 1 0;min-width:0;background:#fff;border-radius:4px;display:grid;place-items:center;overflow:hidden}.msl .ph.fac img{max-width:100%;max-height:56px;object-fit:contain}
+.unit.peg .mrow.shelf .msl .ph{box-shadow:0 0 0 2px #e4e6e9}
+.unit.pegbar,.unit.board{background:transparent;border:0;padding:0}
+.unit.pegbar .mrow,.unit.board .mrow{width:max-content}
+.unit.pegbar .mrow.hook::before{right:56px!important}
+.unit.board .mrow{border-bottom:0!important;background:linear-gradient(#8d939a,#8d939a) left bottom/calc(100% - 52px) 8px no-repeat;padding-bottom:8px}
+.unit.pegbar .mrow.shelf{border-bottom:0;background:linear-gradient(#8d939a,#8d939a) left bottom/calc(100% - 52px) 8px no-repeat;padding-bottom:8px}
+.mrow.basket{border-bottom:0}
+.unit.pegbar .mrow.hook{border-bottom:0;align-items:flex-start;padding-top:14px;position:relative;min-height:100px}
+.unit.pegbar .mrow.hook::before{content:"";position:absolute;left:0;right:34px;top:0;height:6px;background:#4b5059;border-radius:3px}
+.unit.board .mrow{border-bottom:8px solid #8d939a;position:relative}
+.mrow{--sw:62px}.mrow.sp-tight{gap:0;--sw:50px}
+.mrow.sp-wide{gap:18px;--sw:76px}
+.rowctl button.sp{font-size:12px;font-weight:700;min-width:44px}
+.unit.kiosk .mrow{border-bottom-color:#4b5059}
+.msl{width:calc(var(--sw) * var(--w,1) + 4px * (var(--w,1) - 1));flex:none;min-height:84px;border:2px solid transparent;border-radius:6px;background:transparent;padding:2px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.1;color:#1a1817}
+.msl .ph{height:58px;width:100%;margin:0;background:#fff}
+.msl .ph img{max-height:56px}
+.msl .ph.empty{background:rgba(0,0,0,.08);border:2px dashed #8d939a;color:#5e5450}
+.msl b{font-size:13px}
+.msl[aria-pressed=true]{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.rowctl{display:flex;flex-direction:column;gap:2px;margin-left:4px}
+.rowctl button{border:1.5px solid #5e5450;background:#fff;color:#1a1817;border-radius:6px;min-width:30px;min-height:28px;font-weight:800;font-size:14px;padding:0 6px}
+#mktSide{display:grid;gap:16px}
+#mktWork{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(14px,2vw,24px);align-items:start}
+#mktSide{position:sticky;top:12px}
+#viewbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
+#viewbar label{font-size:14px;color:var(--mute);display:inline-flex;gap:6px;align-items:center}
+#floorWrap{overflow:auto;border:2px solid var(--line);border-radius:14px;background:linear-gradient(transparent calc(100% - 26px),#b9aca6 calc(100% - 26px),#9d918b);max-height:78vh}
+#floor{flex-wrap:nowrap!important;width:max-content;border:0!important;background:transparent!important;zoom:var(--z,.6);padding:24px 24px 30px!important;gap:28px!important}
+.fx{background:transparent;border:0;padding:0;gap:4px}
+.fx.sel .unit{outline:3px solid var(--teal);outline-offset:3px}
+.fxname{font-weight:800;font-size:15px;color:var(--ink);text-align:center;padding:2px 6px;background:var(--card);border-radius:6px;justify-self:center}
+#mktWrap:not(.edit) .editonly,#mktWrap:not(.edit) .fxhead,#mktWrap:not(.edit) .rowctl{display:none}
+#mktWrap.edit .fxname{display:none}
+#mktWrap.edit .fx{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:8px}
+#mktWrap.edit .fx[draggable=true] .fxhead{cursor:grab}
+.fx.dragover{outline:3px dashed var(--teal);outline-offset:6px}
+@media(max-width:1000px){#mktWork{grid-template-columns:minmax(0,1fr)}#mktSide{position:static}}
+#mktEmpty{padding:30px;text-align:center;color:var(--mute)}
+</style>
+<section class="band" id="mkt" style="padding-top:4px"><div class="wrap" id="mktWrap">
+ <div id="mktTop">
+  <label for="mRoute">1. Route<select id="mRoute" class="inp"></select></label>
+  <label for="mPlan">2. Market<select id="mPlan" class="inp"></select></label>
+  <label for="mRt">This market's route<select id="mRt" class="inp"></select></label>
+  <span class="brk" style="flex-basis:100%;height:0"></span>
+  <label for="mNew">New market name<input id="mNew" class="inp" placeholder="e.g. Acme Corp market"></label>
+  <label for="mFrom">Start from<select id="mFrom" class="inp"><option value="">Blank floor</option></select></label>
+  <button class="btn" id="mCreate">Create market plan</button>
+  <button class="btn ghost" id="mDel">Delete this plan</button>
+ </div>
+ <div id="mktWork">
+  <div>
+   <div id="addfx" class="editonly"><span class="mute" style="font-size:14px;align-self:center">Add:</span><button class="btn ghost sm" data-add="hook1">Single peg hook</button><button class="btn ghost sm" data-add="pegbar">Peg row</button><button class="btn ghost sm" data-add="peg">Full peg wall</button><button class="btn ghost sm" data-add="board">Single shelf</button><button class="btn ghost sm" data-add="shelf">Full shelving unit</button><button class="btn ghost sm" data-add="kiosk">Kiosk stand</button><button class="btn ghost sm" data-add="cooler">Beverage cooler</button><button class="btn ghost sm" data-add="food">Food cooler</button><button class="btn ghost sm" data-add="freezer">Freezer</button></div>
+   <div id="viewbar"><div class="seg" role="group" aria-label="Mode"><button id="mView" aria-pressed="true">Room view</button><button id="mEdit" aria-pressed="false">Edit layout</button></div><label for="mZoom">Size <input id="mZoom" type="range" min="30" max="100" step="5" value="60"></label><span class="mute" style="font-size:14px" id="vhint">Click any spot to change it. Use Edit layout to move, add or remove pieces.</span></div>
+   <div id="floorWrap"><div id="floor"><div id="mktEmpty">Create a market plan above, then add shelving units, peg walls and kiosk stands.</div></div></div>
+   <p class="mute editonly" style="font-size:14px">Add a single peg hook or single shelf, a peg row, or a full wall or unit. Under a peg hook or peg row, "+ Shelf below" or "+ Basket below" adds what sits underneath. Beside each row, the spacing button switches between Tight, Normal and Wide, and + / − / × add a spot, remove a spot or remove the row. On a full peg wall, "+ Baskets" adds a row of wire baskets.</p>
+  </div>
+  <div id="mktSide">
+   <div class="card det" id="mDetail"></div>
+   <div class="card clist" id="mPropCard" hidden><h2>Proposed changes</h2><div id="mphead"></div><div id="mplist"></div></div>
+   <div class="card clist"><h2>Market item list</h2><div id="mList"></div>
+    <div class="btns"><button class="btn" id="mCopy">Copy item list</button><button class="btn" id="mToSeed">Send changes to Seed</button></div><div class="msg" id="mMsg" aria-live="polite"></div></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+#ins{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:clamp(16px,2.5vw,32px)}
+#ins h2{font-size:clamp(22px,2.6vw,28px);font-weight:800;margin-bottom:12px}
+.rk{display:grid;grid-template-columns:3.2em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:15px;padding:4px 0;border:0;background:none;width:100%;text-align:left}
+.rk .t{position:relative;padding:4px 8px;border-radius:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;z-index:0}
+.rk .t i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--teal) 28%,transparent);border-radius:6px;z-index:-1}
+.rk.out .t i{background:color-mix(in srgb,var(--claret) 30%,transparent)}
+.rk.slow .t i{background:color-mix(in srgb,var(--mute) 30%,transparent)}
+.rk b{text-align:right}
+.rk .c{color:var(--mute);font-weight:700}
+#ins .hint{font-size:14px;color:var(--mute);margin:-4px 0 10px}
+footer{font-size:14px;color:var(--mute)}
+</style>
+<section class="band" id="insBand" style="background:var(--card);border-top:2px solid var(--line)"><div class="wrap"><div id="ins"></div></div></section>
+<footer class="band"><div class="wrap" id="foot">Source: Seed machine and market pages, pulled Dec 18, 2026 (Michigan machines and markets, plus the Nucor 472 in Alabama). 30-day coil sales are loaded for three machines so far; the rest show sales since the last restock. Product photos are retailer stock shots or Open Food Facts photos. Plans are kept in this browser only; nothing changes in Seed until someone enters it there.</div></footer>
+
+<style>
+#isd{position:absolute;z-index:50;background:var(--card);border:2px solid var(--teal);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-height:min(420px,60vh);overflow:auto;display:none;padding:4px}
+#isd.on{display:block}
+#isd .hd{font-size:13px;color:var(--mute);padding:6px 8px 2px;font-weight:700}
+#isd button{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:5px 8px;min-height:50px}
+#isd button[aria-selected=true],#isd button:hover{background:color-mix(in srgb,var(--teal) 16%,transparent)}
+#isd .ph{width:44px;height:44px;margin:0}
+#isd .ph img{max-height:42px}
+#isd .ph.none,#isd .ph.empty{font-size:11px}
+#isd .nm{font-weight:600;line-height:1.2}
+#isd .nm mark{background:color-mix(in srgb,var(--teal) 30%,transparent);color:inherit;border-radius:2px}
+#isd .sub{display:block;font-size:13px;color:var(--mute);font-weight:400}
+#isd .pr{font-weight:700;font-size:14px}
+#isd .none{padding:10px;color:var(--mute)}
+</style>
+<div id="isd" role="listbox" aria-label="Matching items"></div>
+<datalist id="catlist"></datalist>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>'$'+(+v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const KEY='planogram-v2';
+let D={machines:[]},CAT={},MKTS=[],BY={},PR={v:{},vn:{},m:{},mn:{}},FIT={v:{},m:{},items:{},names:{}};
+let S={mode:'vend',mid:null,view:'stock',visit:7,slow:4,edits:{},log:[],newm:{},sel:null,swap:null,route:'',mk:{plans:{},cur:null},msel:null};
+let PH={};try{PH=JSON.parse(localStorage.getItem('planogram-v1-photos')||'{}')}catch(e){}
+
+/* ---------- catalog helpers ---------- */
+const iname=code=>code?(CAT[code]?.[0]||code):'';
+const iprice=code=>CAT[code]?.[1]||0;
+const photo=code=>code?(PH[code]||(CAT[code]?.[2]?'img/'+encodeURIComponent(code)+'.jpg':'')):'';
+const phHTML=(code,cls='')=>{if(!code)return `<span class="ph empty ${cls}">Empty</span>`;const u=photo(code);return u?`<span class="ph ${cls}"><img src="${esc(u)}" alt="" loading="lazy"></span>`:`<span class="ph none ${cls}">No photo</span>`};
+const catLabel=code=>`${iname(code)} — ${code}`;
+function codeFromLabel(v){v=(v||'').trim();if(!v)return '';const m=v.match(/ — (\S+)$/);if(m&&CAT[m[1]])return m[1];if(CAT[v])return v;const hit=Object.keys(CAT).find(k=>CAT[k][0].toLowerCase()===v.toLowerCase());return hit||null}
+
+/* ---------- machines ---------- */
+function allMachines(){return [...D.machines,...Object.values(S.newm)]}
+function base(mid){return BY[mid]||S.newm[mid]}
+function slots(mid){const m=base(mid);if(!m)return[];const e=S.edits[mid]||{};
+ return m.c.map(r=>{const s={c:r[0],code:r[1]||'',lvl:r[2]||0,since:r[3]||0,par:r[4]||0,cap:r[5]||0,p:r[6]||0,u:r.length>7?r[7]:null,orig:r[1]||''};const x=e[s.c];if(x){Object.assign(s,x);s.ed=true;if(x.code!==undefined&&x.code!==s.orig){s.u=null;s.since=0}}return s})}
+const has30=mid=>{const m=base(mid);return !!m&&m.c.some(r=>r.length>7)};
+function stat(s){if(s.u==null||!s.code)return{r:0,dte:Infinity,out:false,slow:false};const r=s.u/30,dte=r>0?s.par/r:Infinity;return{r,dte,out:dte<S.visit,slow:s.u<S.slow}}
+function layout(m,ss){
+ const k=s=>s.c;const letter=ss.every(s=>/^[A-Z]\d+$/.test(k(s)));
+ const groups={};const put=(g,s,pos)=>(groups[g]=groups[g]||[]).push({s,pos});
+ if(letter)ss.forEach(s=>put(s.c[0],s,+s.c.slice(1)));
+ else if(ss.every(s=>/^\d{3,4}$/.test(s.c)))ss.forEach(s=>put(s.c.slice(0,-2),s,+s.c.slice(-2)));
+ else if(ss.every(s=>/^\d{1,2}$/.test(s.c))){const mx=Math.max(...ss.map(s=>+s.c));if(mx<=12)ss.forEach(s=>put('1',s,+s.c));else ss.forEach(s=>put(String(Math.floor(+s.c/10)),s,(+s.c%10)||10))}
+ else ss.forEach((s,i)=>put(String(Math.floor(i/8)),s,i%8+1));
+ const keys=Object.keys(groups).sort((a,b)=>isNaN(a)?a.localeCompare(b):a-b);
+ return keys.map(g=>{const it=groups[g].sort((a,b)=>a.pos-b.pos);const pos=it.map(x=>x.pos);const step2=pos.length>1&&pos.every(p=>p%2===1);const cols=Math.max(step2?Math.max(...pos)+1:Math.max(...pos),it.length);
+  const zone=m.f==='Crane 472 combo'?(+g>=4?'drink':'snack'):null;
+  return{g,cols,zone,items:it.map((x,i)=>({s:x.s,span:Math.max(1,(i<it.length-1?pos[i+1]:cols+1)-pos[i])}))}});
+}
+const isSnack=f=>/Merchant|167|Studio|Revision|Snack|472/.test(f);
+function heat(u,max){const t=max?Math.min(1,u/max):0;return `color-mix(in srgb, #2fb5a6 ${Math.round(8+t*72)}%, #2c3036)`}
+
+const rOf=m=>m.isNew?'new':(m.rt||'none');
+const rName=r=>r==='new'?'New accounts (planned)':r==='none'?'No route':/^\d+$/.test(r)?'Route '+r:r;
+const mShort=m=>`${m.pl||(m.isNew?'New machine':'Machine')} · ${m.f}${m.a?' · #'+m.a:''}`;
+function fillPicker(){
+ const all=allMachines(),cur=base(S.mid);if(!cur)return;const route=rOf(cur);
+ const routes=[...new Set(all.map(rOf))].sort((a,b)=>(a==='new')-(b==='new')||(!/^\d+$/.test(a))-(!/^\d+$/.test(b))||a.localeCompare(b,undefined,{numeric:true}));
+ $('route').innerHTML=routes.map(r=>{const ms=all.filter(m=>rOf(m)===r);const n=new Set(ms.map(m=>m.l)).size;return `<option value="${esc(r)}" ${r===route?'selected':''}>${esc(rName(r))} (${n} account${n===1?'':'s'})</option>`}).join('');
+ const inR=all.filter(m=>rOf(m)===route);const accts=[...new Set(inR.map(m=>m.l))].sort((a,b)=>a.localeCompare(b));
+ $('acct').innerHTML=accts.map(a=>{const n=inR.filter(m=>m.l===a).length;return `<option value="${esc(a)}" ${a===cur.l?'selected':''}>${esc(a)} (${n} machine${n===1?'':'s'})</option>`}).join('');
+ $('mach').innerHTML=inR.filter(m=>m.l===cur.l).sort((a,b)=>mShort(a).localeCompare(mShort(b))).map(m=>{const n=Object.keys(vPend(m.id)).length;return `<option value="${esc(m.id)}" ${m.id===S.mid?'selected':''}>${esc(mShort(m))}${n?' · '+n+' proposed':''}</option>`}).join('');
+ $('mlist').innerHTML=all.map(m=>`<option value="${esc(mlabel(m))}"></option>`).join('');
+}
+function goMachine(m){if(!m)return;S.mid=m.id;S.sel=null;S.swap=null;drawAll()}
+const mlabel=m=>m.isNew?`New: ${m.l} · ${m.f}`:`${m.l}${m.pl?' · '+m.pl:''} · #${m.a} · ${m.f}`;
+function drawMachine(){
+ const m=base(S.mid);if(!m){$('glass').innerHTML='<p style="color:#cfd3d8;margin:20px">Pick a machine above.</p>';return}
+ const ss=slots(S.mid),sales=S.view==='sales',h30=has30(S.mid);
+ const val=s=>h30?(s.u||0):(s.since||0);const max=Math.max(1,...ss.map(val));
+ $('find').value='';
+ $('cabtop').innerHTML=`<span><b>${esc(m.f)}</b> · ${esc(m.t||'')}</span><span>${m.isNew?'New account plan':'Asset '+esc(m.a)+' · route '+esc(m.rt)}</span>`;
+ const pend=vPend(S.mid);const rows=layout(m,ss);let lastZone=null;const wide=Math.max(...rows.map(r=>r.cols));$('cab').style.minWidth=Math.max(560,Math.min(wide,12)*58+44)+'px';
+ $('glass').innerHTML=rows.map(r=>{let z='';if(r.zone&&r.zone!==lastZone){z=`<div class="zone">${r.zone==='drink'?'Cold drink section (bottles)':'Snack trays (spirals)'}</div>`;lastZone=r.zone}
+  return z+`<div class="tray" style="grid-template-columns:repeat(${r.cols},minmax(0,1fr))">`+r.items.map(({s,span})=>{
+   const st=stat(s),cls=['sl'];if(isSnack(m.f)&&r.zone!=='drink')cls.push('spiral');if(sales&&h30&&st.out)cls.push('out');if(s.ed)cls.push('ed');if(S.swap===s.c)cls.push('swapsrc');const pp=pend[s.c];const dc=pp&&S.ppv?pp.to:s.code;if(pp)cls.push(S.ppv?'pv':'pr');
+   const bg=sales&&s.code?`background:${heat(val(s),max)};`:'';
+   const meta=pp&&S.ppv?(pp.to?`<span><b>${money(pp.p)}</b></span><span>par ${s.par}</span>`:'<span>to be emptied</span>'):!s.code?`<span>par ${s.par||s.cap}</span>`:sales?(h30?`<span><b>${s.u??'–'}</b> sold</span><span>${st.dte===Infinity?'—':Math.round(st.dte)+'d'}</span>`:`<span><b>${s.since}</b> since restock</span>`):`<span><b>${money(s.p)}</b></span><span>par ${s.par}</span>`;
+   return `<button class="${cls.join(' ')}" style="grid-column:span ${span};${bg}" data-c="${esc(s.c)}" aria-pressed="${S.sel===s.c}" aria-label="Coil ${esc(s.c)}, ${esc(iname(dc)||'empty')}${pp?(S.ppv?', proposed':', has a proposed change'):''}"><span class="c">${esc(s.c)}</span>${phHTML(dc)}<span class="n">${esc(iname(dc)||'Empty coil')}</span>${pp?`<span class="pb">${S.ppv?'proposed':esc(pp.kind.toLowerCase())}</span>`:''}<span class="m">${meta}</span></button>`}).join('')+`</div>`}).join('');
+ $('legend').innerHTML=sales?(h30?`<span><i style="background:${heat(0,1)}"></i>Few sales</span><span><i style="background:${heat(1,1)}"></i>Most sales in this machine</span><span><i style="outline:3px solid var(--claret);outline-offset:-3px"></i>Runs out before the next visit</span><span>"d" = days a full coil lasts</span>`:`<span>This machine has sales since its last restock only, so run-out and slow flags are off. Shading compares coils since that restock.</span>`):`<span>Each box is one coil, as wide as it sits on the tray. Click a coil to change it.</span>`;
+ $('cabnote').textContent=m.isNew?'Blank machine for a new account: pick an item for each coil.':(m.mo?`Machine sales last 30 days: ${m.mo}`:'');
+}
+function drawStats(){
+ const m=base(S.mid);if(!m){$('stats').innerHTML='';$('mname').textContent='Machine';return}
+ const ss=slots(S.mid),h30=has30(S.mid);const empty=ss.filter(s=>!s.code).length;
+ $('mname').textContent=m.isNew?`${m.l} (new)`:`${m.l}${m.pl?' · '+m.pl:''}`;
+ const cells=[[m.mo||'—','sales, last 30 days'],[ss.length,'coils'],[empty,'empty coils'],[ss.filter(s=>s.ed).length,'coils changed']];
+ if(h30){cells.push([ss.filter(s=>stat(s).out).length,'run out before next visit'],[ss.filter(s=>s.code&&stat(s).slow).length,'slow coils'])}
+ $('stats').innerHTML=cells.map(([b,t],i)=>`<div><b ${i===4?'style="color:var(--claret)"':''}>${esc(b)}</b><span>${esc(t)}</span></div>`).join('');
+}
+function itemForm(prefix,code,p,par,cap,extra='',fac=null){
+ return `<div class="photo">${phHTML(code)}<label for="${prefix}img">Replace photo<input id="${prefix}img" type="file" accept="image/*" ${code?'':'disabled'}></label></div>
+ <form id="${prefix}f"><label for="${prefix}it">Item (type to search ${Object.keys(CAT).length} items we stock)<input id="${prefix}it" class="isearch" role="combobox" aria-expanded="false" aria-controls="isd" data-code="${esc(code||'')}" value="${esc(code?catLabel(code):'')}" autocomplete="off" placeholder="Type any part of the name, e.g. hot cheetos or pb kind"></label>
+ <div class="row2"><label for="${prefix}p">Price ($)<input id="${prefix}p" type="number" step="0.01" min="0" value="${(+p||0).toFixed(2)}" inputmode="decimal"></label>
+ <label for="${prefix}par">Par${cap?' (max '+cap+')':''}<input id="${prefix}par" type="number" min="0" ${cap?'max="'+cap+'"':''} value="${par||0}" inputmode="numeric"></label></div>
+ ${fac!=null?`<label for="${prefix}fac">Facings (how many spots wide, side by side)<input id="${prefix}fac" type="number" min="1" max="12" value="${fac}" inputmode="numeric"></label>`:''}
+ <div class="btns"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-act="clear">Empty this spot</button>${extra}</div></form>`;
+}
+function drawDetail(){
+ const el=$('detail');const s=slots(S.mid).find(x=>x.c===S.sel);
+ if(!s){el.innerHTML=`<h2>Coil</h2><p class="mute">Click any coil to see it and change its item, price or par.</p>`;return}
+ const st=stat(s),h30=has30(S.mid);
+ let v='';if(s.code&&h30&&s.u!=null)v=st.out?`<div class="verdict v-out">Sells about ${st.r.toFixed(1)} a day, so a full coil (par ${s.par}) lasts ${Math.round(st.dte)} days, shorter than the ${S.visit}-day visit cycle.</div>`:st.slow?`<div class="verdict v-slow">Only ${s.u} sold in 30 days. A candidate to swap.</div>`:`<div class="verdict v-ok">Healthy: ${s.u} sold in 30 days.</div>`;
+ const dl=s.code?`<dl><dt>Item code</dt><dd>${esc(s.code)}</dd><dt>Par / capacity</dt><dd>${s.par} / ${s.cap}</dd>${base(S.mid).isNew?'':`<dt>Level at last read</dt><dd>${s.lvl}</dd><dt>${h30&&s.u!=null?'Sold, 30 days':'Sold since restock'}</dt><dd>${h30&&s.u!=null?s.u:s.since}</dd>`}${s.ed&&s.orig!==s.code?`<dt>Was</dt><dd>${esc(iname(s.orig)||'empty')}</dd>`:''}</dl>`:'';
+ el.innerHTML=`<h2>Coil ${esc(s.c)}</h2><div style="font-weight:700">${esc(iname(s.code)||'Empty coil')}</div>${fitLine(vFit(S.mid,s.c))}${dl}${v}`+itemForm('v',s.code,s.p,s.par,s.cap,`<button class="btn ghost" type="button" data-act="swap">${S.swap?'Cancel swap':'Swap with another coil'}</button>`)+(S.swap?`<p class="msg">Now click the coil to swap with ${esc(S.swap)}.</p>`:'');
+}
+function drawChanges(){
+ const L=S.log.filter(x=>x.mid===S.mid);const m=base(S.mid);
+ $('clist').innerHTML=L.length?`<ol>${L.map(x=>`<li>${esc(x.text)}</li>`).join('')}</ol>`:`<p class="mute">${m&&m.isNew?'Fill the coils and the full stocking list will be ready to copy.':'No changes yet for this machine.'}</p>`;
+ $('undo').disabled=!S.log.some(x=>x.mid===S.mid);$('reset').disabled=!L.length;$('copy').disabled=!m;$('delNew').hidden=!(m&&m.isNew);
+ whoLine($('clist'),'vend/'+sid(S.mid));
+}
+function rankRows(list,max,val,cls){return list.map(s=>{const st=stat(s);const c=cls||(st.out?'out':st.slow?'slow':'');return `<button class="rk ${c}" data-c="${esc(s.c)}"><span class="c">${esc(s.c)}</span><span class="t"><i style="width:${max?Math.max(4,val(s)/max*100):4}%"></i>${esc(iname(s.code))}</span><b>${val(s)}</b></button>`}).join('')}
+function drawInsights(){
+ const m=base(S.mid);if(!m||S.mode!=='vend'){$('insBand').hidden=true;return}$('insBand').hidden=false;
+ const ss=slots(S.mid).filter(s=>s.code),h30=has30(S.mid);const val=s=>h30?(s.u||0):(s.since||0);const max=Math.max(1,...ss.map(val));const by=[...ss].sort((a,b)=>val(b)-val(a));
+ if(m.isNew){$('ins').innerHTML=`<div><h2>Stocking list</h2><p class="hint">Every filled coil in this new machine</p>${ss.length?ss.map(s=>`<p style="margin:4px 0">${esc(s.c)} · ${esc(iname(s.code))} · ${money(s.p)} · par ${s.par}</p>`).join(''):'<p>No coils filled yet.</p>'}</div>`;return}
+ if(!h30){$('ins').innerHTML=`<div><h2>Most sold since last restock</h2><p class="hint">Units sold per coil since the last visit</p>${rankRows(by.slice(0,8),max,val,' ')}</div><div><h2>Nothing sold since restock</h2><p class="hint">May just be a short window; check over a full month</p>${rankRows(ss.filter(s=>!s.since).slice(0,10),max,val,'slow')||'<p>Every coil has sold since the last restock.</p>'}</div>`;return}
+ const outs=ss.filter(s=>stat(s).out).sort((a,b)=>stat(a).dte-stat(b).dte),slows=ss.filter(s=>stat(s).slow).sort((a,b)=>a.u-b.u);
+ $('ins').innerHTML=`<div><h2>Best sellers</h2><p class="hint">Units sold per coil, last 30 days</p>${rankRows(by.slice(0,8),max,val)}</div><div><h2>Running out</h2><p class="hint">A full coil empties before the next ${S.visit}-day visit</p>${outs.length?rankRows(outs,max,val,'out'):'<p>None at this visit cycle.</p>'}</div><div><h2>Slow movers</h2><p class="hint">Fewer than ${S.slow} sold in 30 days</p>${slows.length?rankRows(slows,max,val,'slow'):'<p>None below the threshold.</p>'}</div>`;
+}
+
+/* ---------- markets ---------- */
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newRow=(kind,n,sp='std')=>({kind,sp,slots:Array.from({length:n},()=>null)});
+const SPN={tight:'Tight',std:'Normal',wide:'Wide'},SPNEXT={tight:'std',std:'wide',wide:'tight'};
+function newFx(type){if(type==='hook1')return{id:uid(),type:'pegbar',name:'Peg hook',rows:[newRow('hook',1)]};
+ if(type==='pegbar')return{id:uid(),type:'pegbar',name:'Peg row',rows:[newRow('hook',5)]};
+ if(type==='board')return{id:uid(),type:'board',name:'Shelf',rows:[newRow('shelf',4)]};
+ if(type==='cooler')return{id:uid(),type,name:'Beverage cooler',rows:Array.from({length:5},()=>newRow('shelf',5))};
+ if(type==='food')return{id:uid(),type,name:'Food cooler',rows:Array.from({length:4},()=>newRow('shelf',4))};
+ if(type==='freezer')return{id:uid(),type,name:'Freezer',rows:Array.from({length:3},()=>newRow('shelf',4))};
+ if(type==='shelf')return{id:uid(),type,name:'Shelving unit',rows:Array.from({length:5},()=>newRow('shelf',6))};
+ if(type==='peg')return{id:uid(),type,name:'Peg wall',rows:[newRow('hook',6),newRow('hook',6),newRow('basket',3)]};
+ return{id:uid(),type:'kiosk',name:'Kiosk stand',rows:[newRow('shelf',4),newRow('shelf',4),newRow('shelf',4)]}}
+const plan=()=>S.mk.plans[S.mk.cur];
+function secType(s){const t=(s.t+' '+s.n).toLowerCase();
+ if(/kiosk|kisok/.test(t))return 'kiosk';if(/freezer|frozen/.test(t))return 'freezer';if(/deli|food/.test(t))return 'food';
+ if(/coffee machine/.test(t)||(/coffee/.test(t)&&s.r.length<=4&&!/cooler/.test(t)))return 'coffee';
+ if(/cooler|red bull|monster|coke|pepsi|bev/.test(t))return 'cooler';if(/basket/.test(t))return 'basket';
+ if(/water|tower/.test(t))return 'board';if(/top shelf|shelf/.test(t))return 'board';return 'peg'}
+const CHIPS=/lay|dorito|sun ?chip|ruffles|cheeto|frito|funyun|cape cod|skinny ?pop|smart ?food|chester|pretzel|popcorn|takis|tostitos|pringles|chex|cheez|goldfish|kettle|miss vickie|utz|herr|pirate|sunchip|crisp|chip|veggie straw|snack mix|gardetto|oh snap|munchies/i;
+const BAR=/king|snickers|twix|kit ?kat|reese|payday|musketeer|milky way|m&m|skittles|starburst|hershey|butterfinger|baby ruth|heath|almond joy|mounds|york|mentos|altoids|orbit|extra|trident|gum|bar\b/i;
+function gridKind(codes){let c=0,b=0,p=0;codes.forEach(code=>{const n=iname(code);if(/peg|bag|gummi|gummy|bites|nibs|minis|clusters|twizzler|swedish|sour patch|mike and ike|nerds|haribo|albanese|hot tamales|airheads|air heads/i.test(n))p++;else if(CHIPS.test(n))c++;else if(BAR.test(n))b++;else p++});return c>=b&&c>=p?'basket':b>=p?'shelf':'hook'}
+function importMarket(mk){const fx=[];
+ for(const s of mk.s){const type=secType(s);
+  const g={};s.r.forEach(r=>{const k=r[0].length>=3?r[0].slice(0,-2):'1';(g[k]=g[k]||[]).push(r)});
+  const kind=type==='peg'?'hook':type==='basket'?'basket':'shelf';
+  const pos=r=>r[0].length>=3?+r[0].slice(-2):+r[0];const keys=Object.keys(g).sort((a,b)=>a-b);
+  const rowW=Math.max(...keys.map(k=>Math.max(...g[k].map(pos))));
+  let rows=keys.map(k=>{const it=g[k].sort((a,b)=>pos(a)-pos(b));const sp=it.map((r,i)=>i<it.length-1?pos(it[i+1])-pos(r):0);const mx=Math.max(1,...sp);
+   const slots=it.map((r,i)=>({code:r[1],p:+r[3]||0,par:+r[2]||0,c:r[0],w:Math.max(1,Math.min(12,i<it.length-1?sp[i]:rowW-pos(r)+1))}));
+   const lead=pos(it[0])-1;for(let q=0;q<lead&&q<12;q++)slots.unshift(null);
+   return{kind:type==='peg'?gridKind(it.map(r=>r[1])):kind,sp:'std',slots}});
+  if(!rows.length&&type!=='coffee')rows=[newRow(kind,4)];
+  const nf={id:uid(),type:type==='basket'?'pegbar':type,name:s.n,rows};splitLong(nf);fx.push(nf)}
+ return{fx,skipped:0}}
+const MKRT={'55':'101','61':'101','63':'101','79':'101','161':'101','93':'102','95':'102','97':'102','109':'102','75':'103','77':'103','81':'103','47':'104','67':'104','85':'104','91':'104','153':'104','173':'Qualfon'};
+const routeOrder=(a,b)=>(a==='new')-(b==='new')||(a==='none')-(b==='none')||(!/^\d+$/.test(a))-(!/^\d+$/.test(b))||a.localeCompare(b,undefined,{numeric:true});
+function seedMarkets(){if(S.mk.seedv===3){for(const mk of MKTS){const p=S.mk.plans['seed-'+mk.id];if(!p)continue;const fresh=importMarket(mk).fx;p.fx.forEach(f=>{const g=fresh.find(x=>x.name===f.name);if(!g)return;f.rows.forEach((r,ri)=>{const gr=g.rows[ri];if(!gr)return;r.slots.forEach((x,si)=>{const y=gr.slots[si];if(x&&y&&x.code===y.code)x.w=y.w})})})}S.mk.seedv=5}
+if(S.mk.seedv!==2&&S.mk.seedv!==3&&S.mk.seedv!==4&&S.mk.seedv!==5){S.mk.seeded=[];S.mk.seedv=2}if(S.mk.seedv===2){Object.values(S.mk.plans).forEach(p=>{if(p.seed&&MKRT[p.seed])p.rt=MKRT[p.seed]});S.mk.seedv=5}S.mk.seeded=S.mk.seeded||[];for(const mk of MKTS){if(S.mk.seeded.includes(mk.id))continue;const r=importMarket(mk);
+ const old=S.mk.plans['seed-'+mk.id];S.mk.plans['seed-'+mk.id]={name:mk.n,fx:r.fx,rt:MKRT[mk.id]||(old&&old.rt)||'none',seed:mk.id,note:`Equipment and items copied from Seed (pulled Dec 18, 2026). Arrange the pieces to match the room.`};S.mk.seeded.push(mk.id)}
+ tagSeedCoils();
+ if(!S.mk.split5){Object.values(S.mk.plans).forEach(p=>p.fx.forEach(splitLong));S.mk.split5=1}
+ if(!plan())S.mk.cur=Object.keys(S.mk.plans)[0]||null}
+function drawMarketTop(){
+ const ps=Object.entries(S.mk.plans);const prt=p=>p.seed?(p.rt||'none'):(p.rt||'new');const cur=plan();const route=cur?prt(cur):'';
+ const routes=[...new Set(ps.map(([,p])=>prt(p)))].sort(routeOrder);
+ $('mRoute').innerHTML=routes.map(r=>{const n=ps.filter(([,p])=>prt(p)===r).length;return `<option value="${esc(r)}" ${r===route?'selected':''}>${esc(r==='new'?'New accounts (planned)':r==='none'?'Route not set':/^\d+$/.test(r)?'Route '+r:r)} (${n} market${n===1?'':'s'})</option>`}).join('')||'<option>No markets yet</option>';
+ $('mPlan').innerHTML=ps.filter(([,p])=>prt(p)===route).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([id,p])=>{const n=mProps(p).filter(q=>!pState(q.key)).length;return `<option value="${id}" ${id===S.mk.cur?'selected':''}>${esc(p.name)}${n?' · '+n+' proposed':''}</option>`}).join('')||'<option value="">No market plans yet</option>';
+ const opts=['101','102','103','104','202','Qualfon'];$('mRt').innerHTML=(cur&&!cur.seed?'<option value="new">New account (no route yet)</option>':'<option value="none">Not set</option>')+opts.map(r=>`<option value="${r}" ${cur&&cur.rt===r?'selected':''}>${/^\d+$/.test(r)?'Route '+r:r}</option>`).join('');$('mRt').disabled=!cur;
+ $('mDel').disabled=!cur;document.querySelectorAll('#addfx button').forEach(b=>b.disabled=!cur);
+}
+function facings(x){if(!x||!x.code)return phHTML('');const n=Math.min(x.w||1,12);const u=photo(x.code);if(!u||n<2)return phHTML(x.code);return `<span class="ph fac">${Array.from({length:n},()=>`<span class="f1"><img src="${esc(u)}" alt=""></span>`).join('')}</span>`}
+function drawFloor(){
+ const p=plan();if(!p){$('floor').innerHTML=`<div id="mktEmpty">Create a market plan above, then add shelving units, peg walls and kiosk stands. "Start from" copies the snack racks, peg walls and kiosk stands of a current Michigan market.</div>`;return}
+ if(!p.fx.length){$('floor').innerHTML=`<div id="mktEmpty">Add a shelving unit, peg wall or kiosk stand with the buttons above.</div>`;return}
+ const PM=new Map();mProps(p).forEach(q=>{if(pState(q.key))return;const sp=findSpot(p,q.sec,q.c);if(sp)PM.set(sp.x,q)});
+ $('floor').innerHTML=p.fx.map((f,fi)=>{const rows=f.rows.map((r,ri)=>`<div class="mrow ${r.kind} sp-${r.sp||'std'}">${r.slots.map((x,si)=>{const sel=S.msel&&S.msel.f===f.id&&S.msel.r===ri&&S.msel.s===si;const pp=x&&PM.get(x);const dx=pp&&S.ppv?(pp.to?{...x,code:pp.to,p:pp.p}:null):x;return `<button class="msl${pp?(S.ppv?' pv':' pr'):''}" style="--w:${x&&x.w||1}" data-f="${f.id}" data-r="${ri}" data-s="${si}" aria-pressed="${!!sel}" aria-label="${esc(x?iname(x.code)+((x.w||1)>1?', '+x.w+' wide':''):'Empty spot')}" title="${esc((x?iname(x.code)+((x.w||1)>1?' ('+x.w+' facings)':''):'Empty spot')+(pp?' · proposed: '+(pp.to?iname(pp.to)+' '+money(pp.p):'remove'):''))}" >${facings(dx)}${dx?`<b>${money(dx.p)}</b>`:''}${pp?`<span class="pb">${S.ppv?'proposed':esc(pp.kind.toLowerCase())}</span>`:''}</button>`}).join('')}
+   <span class="rowctl"><button class="sp" data-rc="sp" data-f="${f.id}" data-r="${ri}" title="Spacing: ${SPN[r.sp||'std']}. Click to change." aria-label="Spacing ${SPN[r.sp||'std']}, click to change">${SPN[r.sp||'std']}</button><button data-rc="add" data-f="${f.id}" data-r="${ri}" title="Add a spot" aria-label="Add a spot">+</button><button data-rc="sub" data-f="${f.id}" data-r="${ri}" title="Remove last spot" aria-label="Remove last spot">−</button><button data-rc="del" data-f="${f.id}" data-r="${ri}" title="Remove this ${r.kind==='basket'?'basket row':r.kind==='hook'?'hook row':'shelf'}" aria-label="Remove row">×</button></span></div>`).join('');
+  const below=`<button class="btn ghost sm" data-fc="shelf" data-f="${f.id}">+ Shelf below</button><button class="btn ghost sm" data-fc="basket" data-f="${f.id}">+ Basket below</button>`;
+  const add=f.type==='coffee'?'':f.type==='cooler'||f.type==='food'||f.type==='freezer'?`<button class="btn ghost sm" data-fc="shelf" data-f="${f.id}">+ Shelf</button>`:f.type==='pegbar'?`<button class="btn ghost sm" data-fc="hook" data-f="${f.id}">+ Hooks below</button>`+below:f.type==='board'?below:f.type==='peg'?`<button class="btn ghost sm" data-fc="hook" data-f="${f.id}">+ Hooks</button><button class="btn ghost sm" data-fc="basket" data-f="${f.id}">+ Baskets</button>`:`<button class="btn ghost sm" data-fc="shelf" data-f="${f.id}">+ ${f.type==='kiosk'?'Tier':'Shelf'}</button>`;
+  return `<div class="fx ${S.msel&&S.msel.f===f.id?'sel':''}" data-fx="${f.id}" ${S.medit?'draggable="true"':''}><div class="fxname">${esc(f.name)}</div><div class="fxhead"><input value="${esc(f.name)}" data-fn="${f.id}" aria-label="Fixture name">${add}<button class="btn ghost sm" data-fc="left" data-f="${f.id}" ${fi?'':'disabled'} aria-label="Move left">←</button><button class="btn ghost sm" data-fc="right" data-f="${f.id}" ${fi<p.fx.length-1?'':'disabled'} aria-label="Move right">→</button><button class="btn ghost sm" data-fc="remove" data-f="${f.id}">Remove</button></div>
+   <div class="unit ${f.type}" data-lbl="${f.type==='cooler'?'COLD DRINKS':f.type==='food'?'FRESH FOOD':f.type==='freezer'?'FREEZER':''}">${f.type==='kiosk'?'<div class="kscreen">Kiosk</div>':''}${f.type==='coffee'?'Coffee machine':''}${rows||'<p class="mute" style="margin:8px">No rows yet</p>'}</div></div>`}).join('');
+}
+function mslot(){const p=plan();if(!p||!S.msel)return null;const f=p.fx.find(x=>x.id===S.msel.f);if(!f||!f.rows[S.msel.r])return null;return{f,row:f.rows[S.msel.r],x:f.rows[S.msel.r].slots[S.msel.s]}}
+function drawMDetail(){const el=$('mDetail');const t=mslot();
+ if(!t){el.innerHTML=`<h2>Spot</h2><p class="mute">Click a spot on a shelf, hook, basket or kiosk tier to pick its item.</p>`;return}
+ const x=t.x;el.innerHTML=`<h2>${esc(t.f.name)}, ${t.f.rows.length===1&&(t.f.type==='pegbar'||t.f.type==='board')?'':(t.row.kind==='basket'?'basket row':t.row.kind==='hook'?'hook row':t.f.type==='kiosk'?'tier':'shelf')+' '+(S.msel.r+1)+','} spot ${S.msel.s+1}</h2><div style="font-weight:700">${esc(x?iname(x.code):'Empty spot')}</div>${fitLine(mFit(plan(),t.f,x))}`+itemForm('m',x&&x.code,x?x.p:0,x?x.par:0,0,'',x?(x.w||1):1);
+}
+function drawMList(){const p=plan();setTimeout(()=>{if(S.mk.cur)whoLine($('mList'),'mkt/'+sid(S.mk.cur))});if(!p){$('mList').innerHTML='<p class="mute">No plan selected.</p>';$('mCopy').disabled=true;return}
+ const lines=[];p.fx.forEach(f=>f.rows.forEach((r,ri)=>r.slots.forEach((x,si)=>{if(x&&x.code)lines.push(`${f.name} · row ${ri+1} · spot ${si+1}: ${iname(x.code)} (${x.code}) ${money(x.p)}, par ${x.par}`)})));
+ const filled=lines.length,total=p.fx.reduce((a,f)=>a+f.rows.reduce((b,r)=>b+r.slots.length,0),0);
+ $('mList').innerHTML=`<p><b>${filled}</b> of ${total} spots filled across ${p.fx.length} fixture${p.fx.length===1?'':'s'}.</p>`+(p.note?`<p class="mute" style="font-size:14px">${esc(p.note)}</p>`:'');$('mCopy').disabled=!filled;
+}
+
+
+/* ---------- item search ---------- */
+const SYN={classic:'regular original',regular:'classic original',original:'regular classic',plain:'regular original',pb:'peanut butter',bbq:'barbecue barbeque',barbecue:'bbq',sf:'sugar free',choc:'chocolate',choco:'chocolate',zero:'zero sugar',diet:'zero',pop:'soda',soda:'pop',chips:'crisps',oz:'',w:'with',xl:'extra large',ks:'king size',og:'original',orig:'original',rb:'red bull',mtn:'mountain',dew:'mountain dew',coke:'coca cola',pepsi:'pepsi'};
+const norm=s=>String(s||'').toLowerCase().replace(/[’'`!.®™]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+const stem=t=>t.length>3&&t.endsWith('s')&&!t.endsWith('ss')?t.slice(0,-1):t;
+let IDX=[],POP={};
+function buildIndex(){POP={};D.machines.forEach(m=>m.c.forEach(r=>{if(r[1])POP[r[1]]=(POP[r[1]]||0)+1}));MKTS.forEach(m=>m.s.forEach(s=>s.r.forEach(r=>{if(r[1])POP[r[1]]=(POP[r[1]]||0)+1})));
+ IDX=Object.keys(CAT).map(code=>{const n=norm(CAT[code][0]);const toks=n.split(' ').map(stem);return{code,n,toks,flat:n.replace(/ /g,''),codeN:norm(code)}})}
+function ed1(a,b){if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{if(a[i+1]===b[j]&&a[i]===b[j+1]){i+=2;j+=2;continue}i++;j++}}return d+(a.length-i)+(b.length-j)<=1}
+function tokScore(q,it){if(!q)return 1;let best=0;
+ for(const t of it.toks){if(t===q)return 10;if(t.startsWith(q))best=Math.max(best,7);else if(q.length>=4&&ed1(q,t.slice(0,q.length+ (t.length>q.length?0:0)))&&t.length>=q.length)best=Math.max(best,4);else if(q.length>=4&&ed1(q,t))best=Math.max(best,4)}
+ if(!best&&q.length>=5)for(const t of it.toks)if(t.length>=5&&t.slice(0,5)===q.slice(0,5))best=Math.max(best,3);if(!best&&q.length>=3&&it.flat.includes(q))best=5;if(!best&&it.codeN.startsWith(q))best=9;return best}
+function searchItems(q,limit=40){const qn=norm(q);if(!qn)return[];const qt=qn.split(' ').filter(Boolean).map(stem);
+ const SOFT=/^(chip|crisp|bar|candy|drink|soda|pop|cookie|snack|bag|bottle|can|flavor|small|big|the|and|with)$/;
+ const out=[],near=[];for(const it of IDX){let s=0,ok=true,hit=0;for(const t of qt){let sc=tokScore(t,it);if(!sc&&SYN[t]){const alt=SYN[t].split(' ').filter(Boolean);if(alt.length)sc=alt.some(a=>tokScore(stem(a),it)>=7)?6:0;if(!sc&&!alt.length)sc=1}if(!sc&&SOFT.test(t))sc=.5;if(!sc){ok=false;continue}hit++;s+=sc}
+  if(!ok&&hit&&qt.length>1){near.push([s+hit*5+Math.min(6,Math.log2(1+(POP[it.code]||0))),it.code])}
+  if(!ok){const qf=qn.replace(/ /g,'');if(qf.length>=4&&it.flat.includes(qf))s=qt.length*5;else continue}
+  if(it.n.startsWith(qn))s+=8;s+=Math.min(6,Math.log2(1+(POP[it.code]||0)))+(CAT[it.code][2]?1:0)-it.toks.length*.15;out.push([s,it.code])}
+ searchItems.near=!out.length;const L=out.length?out:near;return L.sort((a,b)=>b[0]-a[0]).slice(0,limit).map(x=>x[1])}
+function similar(code,limit=12){const it=IDX.find(x=>x.code===code);if(!it)return[];const brand=it.toks.slice(0,it.toks[0].length<4?2:1).join(' ');
+ return IDX.filter(x=>x.code!==code&&x.n.startsWith(brand)).sort((a,b)=>(POP[b.code]||0)-(POP[a.code]||0)).slice(0,limit).map(x=>x.code)}
+function hl(name,q){const qt=norm(q).split(' ').filter(t=>t.length>1);let s=esc(name);if(!qt.length)return s;return s.replace(new RegExp('\\b('+qt.map(t=>t.replace(/[^a-z0-9]/g,'')).filter(Boolean).join('|')+')','gi'),'<mark>$1</mark>')}
+let ISI=null,ISL=[],ISA=-1;
+function isRow(code,q,i){const n=POP[code]||0;return `<button type="button" role="option" id="iso${i}" data-code="${esc(code)}" aria-selected="${i===ISA}">${phHTML(code)}<span class="nm">${hl(iname(code),q)}<span class="sub">${esc(code)} · ${n?'in '+n+' machine'+(n===1?'':'s')+'/markets':'not in a machine now'}</span></span><span class="pr">${money(iprice(code))}</span></button>`}
+function isOpen(inp){ISI=inp;const q=inp.value;const cur=inp.dataset.code;let html='';
+ const typed=q&&!(cur&&q===catLabel(cur));
+ if(typed){ISL=searchItems(q);html=ISL.length?`<div class="hd">${searchItems.near?'No exact match. Closest items:':ISL.length===40?'Top 40 matches':ISL.length+' match'+(ISL.length===1?'':'es')}</div>`+ISL.map((c,i)=>isRow(c,q,i)).join(''):`<div class="none">No items match "${esc(q)}". Try fewer words or part of the brand.</div>`}
+ else{const sim=cur?similar(cur):[];let P=POP,lbl='Most stocked items';const m=inp.id==='vit'&&base(S.mid);if(m){P={};D.machines.filter(x=>x.f===m.f).forEach(x=>x.c.forEach(r=>{if(r[1])P[r[1]]=(P[r[1]]||0)+1}));lbl='Most stocked in '+m.f+' machines'}
+  const top=Object.keys(P).sort((a,b)=>P[b]-P[a]).filter(c=>CAT[c]&&!sim.includes(c)&&c!==cur).slice(0,12);ISL=[...sim,...top];
+  html=(sim.length?`<div class="hd">Same brand as ${esc(iname(cur))}</div>`+sim.map((c,i)=>isRow(c,'',i)).join(''):'')+`<div class="hd">${esc(lbl)}</div>`+top.map((c,i)=>isRow(c,'',i+sim.length)).join('')}
+ const d=$('isd');d.innerHTML=html;const r=inp.getBoundingClientRect();d.style.left=(r.left+scrollX)+'px';d.style.top=(r.bottom+scrollY+4)+'px';d.style.width=Math.max(r.width,Math.min(440,innerWidth-r.left-16))+'px';d.classList.add('on');inp.setAttribute('aria-expanded','true')}
+function isClose(){$('isd').classList.remove('on');if(ISI)ISI.setAttribute('aria-expanded','false');ISA=-1}
+function isChoose(code){const inp=ISI;if(!inp)return;inp.value=catLabel(code);inp.dataset.code=code;isClose();itemChanged(inp.id[0]);inp.focus()}
+function pickedCode(id){const inp=$(id);const v=inp.value.trim();if(!v)return '';if(inp.dataset.code&&v===catLabel(inp.dataset.code))return inp.dataset.code;const c=codeFromLabel(v);if(c)return c;const r=searchItems(v,2);return r.length===1&&!searchItems.near?r[0]:null}
