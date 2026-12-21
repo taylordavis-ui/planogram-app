@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vending planograms</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1c1b1a">
+<meta name="theme-color" content="#101317">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f3ece8);--mute:light-dark(#5e5450,#b9aca6);--teal:light-dark(#0d7680,#3fb7bf);--claret:light-dark(#990f3d,#ff6f97);--card:light-dark(#fff6f3,#271d19);--line:light-dark(#e9c3b8,#4a3a33);--cab:#25282d;--cab2:#33373e;--glass:#151719;--slot:#2c3036;--slotink:#eef0f2}
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f6,#101317);--ink:light-dark(#14171b,#eef1f4);--mute:light-dark(#57606b,#9aa4b0);--teal:light-dark(#0d7680,#3fb7bf);--claret:light-dark(#b0123f,#ff6f97);--card:light-dark(#ffffff,#181c21);--line:light-dark(#d6dae0,#2c333b);--cab:#25282d;--cab2:#33373e;--glass:#151719;--slot:#2c3036;--slotink:#eef0f2}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -30,7 +30,8 @@ button{cursor:pointer}
 .inp{font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card);min-height:44px}
 .mute{color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style>
+</head><body>
 <script>
 var TEAM={code:'',name:'',bundle:null};
 window.PLG_API='https://script.google.com/macros/s/AKfycbxiRm0f8uecz93tJ0EN5ZSZ1dSsagxPU0VTkSA9bvT-OLaCokJ0TvgaRirHGbFfXwvl/exec';
@@ -60,7 +61,7 @@ window.PLG_API='https://script.google.com/macros/s/AKfycbxiRm0f8uecz93tJ0EN5ZSZ1
  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
 </script>
-<div id="gate" style="position:fixed;inset:0;z-index:999;background:var(--bg,#fbe9e4);display:none;place-items:center;padding:24px">
+<div id="gate" style="position:fixed;inset:0;z-index:999;background:var(--bg,#f3f4f6);display:none;place-items:center;padding:24px">
  <form id="gform" style="max-width:360px;width:100%;display:grid;gap:12px">
   <h1 style="margin:0">Vending planograms</h1>
   <p class="mute" style="margin:0">Enter the team code from the office. You only need to do this once on this device.</p>
