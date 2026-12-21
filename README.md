@@ -1,8 +1,8 @@
 # Vending planograms app
 
-Installable web app for the Michigan vending machines and markets.
+Installable web app for the Michigan vending machines and markets: https://taylordavis-ui.github.io/planogram-app/
 
-- Open the app's link on a phone or PC, enter the team code once, and install it
+- Open the link on a phone or PC, enter the team code once, and install it
   (iPhone: Share > Add to Home Screen; Android/Chrome/Edge: Install app).
 - The planogram data is not stored here. The app loads it from the company's Google Drive
   through a Google Apps Script, only after the team code is entered.
