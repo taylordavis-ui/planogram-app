@@ -1,0 +1,32 @@
+name: Publish the app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the site folder
+        run: |
+          mkdir -p _site
+          cp sw.js manifest.webmanifest _site/
+          # big files are stored in parts (the upload tool takes at most 64 KB per file)
+          cat $(ls parts/index.*.part | sort -V) > _site/index.html
+          if [ -f app-files.zip ]; then unzip -q -o app-files.zip -d _site; fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
