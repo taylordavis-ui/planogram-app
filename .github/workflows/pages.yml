@@ -24,7 +24,11 @@ jobs:
           cp sw.js manifest.webmanifest _site/
           # big files are stored in parts (the upload tool takes at most 64 KB per file)
           cat $(ls parts/index.*.part | sort -V) > _site/index.html
-          if [ -f app-files.zip ]; then unzip -q -o app-files.zip -d _site; fi
+          # product photos and app icons come from the zip in the owner's Google Drive, served by the Apps Script
+          curl -sSL 'https://script.google.com/macros/s/AKfycbxiRm0f8uecz93tJ0EN5ZSZ1dSsagxPU0VTkSA9bvT-OLaCokJ0TvgaRirHGbFfXwvl/exec?action=photos' -o photos.json
+          python3 -c "import json,base64;d=json.load(open('photos.json'));open('photos.zip','wb').write(base64.b64decode(d['b64']))"
+          unzip -q -o photos.zip -d _site
+          ls _site | head
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
