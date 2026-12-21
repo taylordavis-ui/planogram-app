@@ -1,0 +1,233 @@
+document.addEventListener('input',e=>{if(e.target.classList?.contains('isearch')){ISA=-1;isOpen(e.target)}});
+document.addEventListener('focusin',e=>{if(e.target.classList?.contains('isearch')){e.target.select();isOpen(e.target)}});
+document.addEventListener('keydown',e=>{if(!e.target.classList?.contains('isearch')||!$('isd').classList.contains('on'))return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();ISA=Math.max(0,Math.min(ISL.length-1,ISA+(e.key==='ArrowDown'?1:-1)));$('isd').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-selected',i===ISA));const el=$('iso'+ISA);el&&el.scrollIntoView({block:'nearest'});e.target.setAttribute('aria-activedescendant','iso'+ISA)}
+ else if(e.key==='Enter'){const c=ISL[ISA>=0?ISA:0];if(c&&(ISA>=0||ISL.length)&&e.target.value!==catLabel(e.target.dataset.code||'')){e.preventDefault();isChoose(c)}}
+ else if(e.key==='Escape'){isClose()}});
+$('isd').addEventListener('mousedown',e=>e.preventDefault());
+$('isd').addEventListener('click',e=>{const b=e.target.closest('button');if(b)isChoose(b.dataset.code)});
+document.addEventListener('focusout',e=>{if(e.target.classList?.contains('isearch'))setTimeout(()=>{if(document.activeElement!==ISI)isClose()},120)});
+addEventListener('resize',isClose);
+
+function applyMktView(){$('mktWrap').classList.toggle('edit',!!S.medit);$('mView').setAttribute('aria-pressed',!S.medit);$('mEdit').setAttribute('aria-pressed',!!S.medit);$('floor').style.setProperty('--z',(S.mzoom||60)/100);$('mZoom').value=S.mzoom||60;$('vhint').textContent=S.medit?'Drag a piece by its name bar to move it, or use the arrows. + / − / × change spots and rows.':'Click any spot to change it. Use Edit layout to move, add or remove pieces.'}
+$('mView').onclick=()=>{S.medit=false;drawAll()};$('mEdit').onclick=()=>{S.medit=true;drawAll()};
+$('mZoom').oninput=e=>{S.mzoom=+e.target.value;$('floor').style.setProperty('--z',S.mzoom/100);save()};
+let dragId=null;
+$('floor').addEventListener('dragstart',e=>{const f=e.target.closest('.fx');if(!f||!S.medit)return;dragId=f.dataset.fx;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(x){}});
+$('floor').addEventListener('dragover',e=>{const f=e.target.closest('.fx');if(!f||!dragId)return;e.preventDefault();document.querySelectorAll('.fx.dragover').forEach(x=>x.classList.remove('dragover'));if(f.dataset.fx!==dragId)f.classList.add('dragover')});
+$('floor').addEventListener('drop',e=>{const f=e.target.closest('.fx');if(!f||!dragId)return;e.preventDefault();const p=plan();const a=p.fx.findIndex(x=>x.id===dragId),b=p.fx.findIndex(x=>x.id===f.dataset.fx);if(a>=0&&b>=0&&a!==b){const [m]=p.fx.splice(a,1);p.fx.splice(b,0,m)}dragId=null;drawAll()});
+$('floor').addEventListener('dragend',()=>{dragId=null;document.querySelectorAll('.fx.dragover').forEach(x=>x.classList.remove('dragover'))});
+function splitLong(fx){if(!['food','freezer','cooler'].includes(fx.type)||fx.rows.length!==1)return;const s=fx.rows[0].slots;if(s.length<=7)return;const n=Math.ceil(s.length/6),per=Math.ceil(s.length/n);fx.rows=Array.from({length:n},(_,i)=>({kind:'shelf',sp:fx.rows[0].sp||'std',slots:s.slice(i*per,(i+1)*per)}))}
+
+/* ---------- send to Seed ---------- */
+const SEEDHEAD='Please make these changes in Seed (from the planogram page):';
+$('toSeed').onclick=()=>{const m=base(S.mid);if(!m)return;
+ if(m.isNew){$('msg').textContent='A new account has no machine in Seed yet. Set the machine up in Seed first, then plan it here.';return}
+ const ss=slots(S.mid).filter(s=>s.ed);if(!ss.length){$('msg').textContent='No changes on this machine yet.';return}
+ const r=m.c.reduce((o,x)=>(o[x[0]]=x,o),{});
+ const lines=ss.map(s=>{const b=r[s.c];const bits=[];if(s.code!==(b[1]||''))bits.push(`item ${iname(b[1])||'empty'} (${b[1]||'-'}) → ${iname(s.code)||'empty'} (${s.code||'-'})`);if(s.p!==(b[6]||0))bits.push(`price ${money(b[6])} → ${money(s.p)}`);if(s.par!==(b[4]||0))bits.push(`par ${b[4]} → ${s.par}`);return bits.length?`- Coil ${s.c}: ${bits.join('; ')}`:null}).filter(Boolean);
+ copyText([SEEDHEAD,`VENDING · ${m.l}${m.pl?' · '+m.pl:''} · asset ${m.a} · Seed MachineId ${m.id} · ${m.f}`,...lines].join('\n'),$('msg')).then(ok=>{if(ok)$('msg').textContent='Copied. Paste it into the chat with Claude. Nothing changes in Seed until you confirm there.'})};
+$('mToSeed').onclick=()=>{const p=plan();if(!p)return;
+ if(!p.seed){$('mMsg').textContent='This plan is not a Seed market yet, so there is nothing to update in Seed. Copy the item list instead.';return}
+ const mk=MKTS.find(x=>x.id===p.seed);const orig={};mk.s.forEach(s=>s.r.forEach(r=>{orig[s.n+'|'+r[0]]={code:r[1],par:+r[2]||0,p:+r[3]||0}}));
+ const seen=new Set(),lines=[];
+ p.fx.forEach(f=>{const sec=[];f.rows.forEach((row,ri)=>row.slots.forEach((x,si)=>{if(!x)return;if(x.c){const k=f.name+'|'+x.c;seen.add(k);const o=orig[k];if(!o){sec.push(`  - Spot ${x.c}: ${iname(x.code)} (${x.code}) ${money(x.p)}, par ${x.par}`);return}
+   const bits=[];if(o.code!==x.code)bits.push(`item ${iname(o.code)} (${o.code}) → ${iname(x.code)} (${x.code})`);if(Math.abs(o.p-x.p)>.001)bits.push(`price ${money(o.p)} → ${money(x.p)}`);if(o.par!==x.par)bits.push(`par ${o.par} → ${x.par}`);if(bits.length)sec.push(`  - Spot ${x.c}: ${bits.join('; ')}`)}
+   else sec.push(`  - NEW spot on row ${ri+1}, position ${si+1}: ${iname(x.code)} (${x.code}) ${money(x.p)}, par ${x.par}`)}));if(sec.length)lines.push(`Section "${f.name}":`,...sec)});
+ Object.keys(orig).forEach(k=>{if(!seen.has(k)){const [sn,c]=k.split('|');if(p.fx.some(f=>f.name===sn))lines.push(`Section "${sn}": remove spot ${c} (${iname(orig[k].code)})`)}});
+ if(!lines.length){$('mMsg').textContent='No item, price or par changes compared with Seed.';return}
+ copyText([SEEDHEAD,`MARKET · ${mk.n} · Seed MicromarketId ${mk.id}`,...lines].join('\n'),$('mMsg')).then(ok=>{if(ok)$('mMsg').textContent='Copied. Paste it into the chat with Claude. Nothing changes in Seed until you confirm there.'})};
+function tagSeedCoils(){if(S.mk.ctag)return;for(const mk of MKTS){const p=S.mk.plans['seed-'+mk.id];if(!p)continue;const fresh=importMarket(mk).fx;p.fx.forEach(f=>{const g=fresh.find(x=>x.name===f.name);if(!g)return;const pool=[];g.rows.forEach(r=>r.slots.forEach(y=>y&&pool.push(y)));f.rows.forEach(r=>r.slots.forEach(x=>{if(!x||x.c)return;const i=pool.findIndex(y=>y.code===x.code);if(i>=0){x.c=pool[i].c;pool.splice(i,1)}}))})}S.mk.ctag=1}
+
+/* ---------- what fits each coil / spot ---------- */
+const FCOMP={bar:['bar','pastry'],pastry:['pastry','bar']};
+function vFit(mid,c){return (FIT.v[mid]||{})[c]||null}
+function mFit(p,f,x){if(!p||!p.seed||!x||!x.c)return null;const s=(FIT.m[p.seed]||{})[f.name];return s?s[x.c]||null:null}
+function fitMsg(g,code,where,market){const no=(FIT.notOrdered||[]).includes(code)?`Heads up: ${iname(code)} isn't stocked on the Michigan routes or on recent Michigan orders. `:'';const g2=FIT.items[code];if(!g||!g2||g2===g||(market&&(FCOMP[g]||[]).includes(g2)))return no;return no+`${iname(code)} belongs with ${FIT.names[g2]||g2}, but ${where} is set up for ${FIT.names[g]||g}. Check that it fits before it goes to Seed.`}
+const fitLine=g=>g?`<p class="fitl">Fits here: <b>${esc(FIT.names[g]||g)}</b></p>`:'';
+/* ---------- proposed changes (from the weak-sellers sheet) ---------- */
+const pState=k=>{const v=S.prop[k];return !v?'':v==='skip'?'skip':'used'};
+function vProps(mid){return (PR.v[mid]||[]).map(a=>({c:a[0],kind:a[1],from:a[2],to:a[3],p:a[4],u:a[5],why:a[6],note:a[7],st:a[8],key:'v|'+mid+'|'+a[0]}))}
+function vPend(mid){const o={};vProps(mid).forEach(q=>{if(!pState(q.key))o[q.c]=q});return o}
+function mProps(p){if(!p||!p.seed||!PR.m[p.seed])return[];const o=[];Object.entries(PR.m[p.seed]).forEach(([sec,L])=>L.forEach(a=>o.push({sec,c:a[0],kind:a[1],from:a[2],to:a[3],p:a[4],u:a[5],why:a[6],note:a[7],st:a[8],key:'m|'+p.seed+'|'+sec+'|'+a[0]})));return o}
+function findSpot(p,sec,c){const L=s=>(s||'').trim().toLowerCase();const fs=p.fx.filter(f=>L(f.name)===L(sec));for(const f of fs.length?fs:p.fx)for(let ri=0;ri<f.rows.length;ri++){const si=f.rows[ri].slots.findIndex(x=>x&&x.c===c);if(si>=0)return{f,ri,si,x:f.rows[ri].slots[si]}}return null}
+const PSRC='From the "Michigan weak sellers by location" sheet: 30 days of Seed sales, Dec 19. Nothing here is in Seed yet.';
+function pLine(q,go){const st=pState(q.key);const to=q.to?`${esc(iname(q.to))} <span class="mute">(${esc(q.to)})</span> at ${money(q.p)}`:'<b>empty the spot</b>';
+ return `<div class="prow ${st}" data-row="${esc(q.key)}"><button class="pg" data-pg="${esc(q.key)}">${go}</button> <span class="ptag k">${esc(q.kind)}</span>${/approved/i.test(q.st)?' <span class="ptag">Approved in sheet</span>':''}<br>${esc(iname(q.from)||'Empty')} <span class="mute">(${q.u} sold)</span> → ${to}<br><span class="mute">${esc(q.why)}${q.note?' · '+esc(q.note):''}</span>
+ <div class="pa">${st?`<span class="mute">${st==='used'?'Added to your planned changes.':'Skipped.'}</span><button class="btn ghost sm" data-pz="${esc(q.key)}">Undo</button>`:`<button class="btn sm" data-pu="${esc(q.key)}">Use it</button><button class="btn ghost sm" data-ps="${esc(q.key)}">Skip</button>`}</div></div>`}
+function pHead(n,all,used,skip){return `<p class="mute" style="font-size:14px">${PSRC}</p><p><b>${n}</b> waiting${used?` · <b>${used}</b> added to planned changes`:''}${skip?` · <b>${skip}</b> skipped`:''}. Dashed orange spots have a proposal.</p><div class="btns">${n?`<button class="btn sm" data-pa="all">Use all ${n}</button>`:''}${used||skip?`<button class="btn ghost sm" data-pa="undoall">Undo all ${used+skip}</button>`:''}<button class="btn ghost sm" data-pa="pv" aria-pressed="${!!S.ppv}">${S.ppv?'Show current':'Preview proposed'}</button></div>`}
+function drawProps(){const L=vProps(S.mid),N=PR.vn[S.mid]||[];$('propCard').hidden=!L.length&&!N.length;if($('propCard').hidden)return;
+ const n=L.filter(q=>!pState(q.key)).length,u=L.filter(q=>pState(q.key)==='used').length;$('phead').innerHTML=pHead(n,L.length,u,L.length-n-u);
+ $('plist').innerHTML=N.map(a=>`<div class="pnote"><b>${esc(a[0])}:</b> ${esc(a[1])}</div>`).join('')+L.map(q=>pLine(q,'Coil '+esc(q.c))).join('')}
+function drawMProps(){const p=plan();const L=mProps(p),N=p&&p.seed?PR.mn[p.seed]||[]:[];$('mPropCard').hidden=!L.length&&!N.length;if($('mPropCard').hidden)return;
+ const n=L.filter(q=>!pState(q.key)).length,u=L.filter(q=>pState(q.key)==='used').length;$('mphead').innerHTML=pHead(n,L.length,u,L.length-n-u);let last='';
+ $('mplist').innerHTML=N.map(a=>`<div class="pnote"><b>${esc(a[0])} · ${esc(a[1])}:</b> ${esc(a[2])}</div>`).join('')+L.map(q=>{const h=q.sec!==last?`<div class="psec">${esc(q.sec)}</div>`:'';last=q.sec;return h+pLine(q,'Spot '+esc(q.c))}).join('')}
+function useV(q){const m=base(S.mid);const r=m.c.find(x=>x[0]===q.c);if(!r)return;const prev=snap(S.mid);
+ setEdit(S.mid,q.c,q.to?{code:q.to,p:q.p}:{code:'',p:0});S.log.push({mid:S.mid,prev,pk:q.key,text:q.to?`Coil ${q.c}: ${iname(q.from)||'empty'} → ${iname(q.to)}, ${money(q.p)} (proposed: ${q.kind.toLowerCase()})`:`Coil ${q.c}: empty it (was ${iname(q.from)}) (proposed)`});S.prop[q.key]='used'}
+function undoV(q){if(pState(q.key)==='used'){const m=base(S.mid);const r=m.c.find(x=>x[0]===q.c);if(r)setEdit(S.mid,q.c,{code:r[1]||'',p:r[6]||0});S.log=S.log.filter(x=>x.pk!==q.key)}delete S.prop[q.key]}
+function useM(p,q){const sp=findSpot(p,q.sec,q.c);if(!sp)return false;const was={...sp.x};const row=sp.f.rows[sp.ri];
+ if(q.to){sp.x.code=q.to;sp.x.p=q.p}else row.slots[sp.si]=null;S.prop[q.key]={s:'used',f:sp.f.id,ri:sp.ri,si:sp.si,was};return true}
+function undoM(p,q){const v=S.prop[q.key];if(v&&v.s==='used'){const f=p.fx.find(x=>x.id===v.f);const row=f&&f.rows[v.ri];if(row){const cur=row.slots[v.si];if(cur&&cur.c===v.was.c)Object.assign(cur,{code:v.was.code,p:v.was.p});else if(!cur)row.slots[v.si]={...v.was}}}delete S.prop[q.key]}
+$('propCard').addEventListener('click',e=>{let b=e.target.closest('button');if(!b){const r=e.target.closest('[data-row]');if(!r)return;b=r.querySelector('[data-pg]')}const L=vProps(S.mid);
+ if(b.dataset.pa==='undoall'){L.filter(x=>pState(x.key)).forEach(undoV);$('msg').textContent='All proposals for this machine are back to waiting.';drawAll();return}const q=L.find(x=>x.key===(b.dataset.pu||b.dataset.ps||b.dataset.pz||b.dataset.pg));
+ if(b.dataset.pa==='pv'){S.ppv=!S.ppv;drawAll();return}
+ if(b.dataset.pa==='all'){L.filter(x=>!pState(x.key)).forEach(useV);$('msg').textContent='All proposals for this machine were added to Planned changes.';drawAll();return}
+ if(!q)return;if(b.dataset.pg){S.sel=q.c;drawAll();document.querySelector(`.sl[data-c="${CSS.escape(q.c)}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'});return}
+ if(b.dataset.pu)useV(q);if(b.dataset.ps)S.prop[q.key]='skip';if(b.dataset.pz)undoV(q);drawAll()});
+$('mPropCard').addEventListener('click',e=>{let b=e.target.closest('button');if(!b){const r=e.target.closest('[data-row]');if(!r)return;b=r.querySelector('[data-pg]')}const p=plan();if(!p)return;const L=mProps(p);
+ if(b.dataset.pa==='undoall'){L.filter(x=>pState(x.key)).forEach(x=>undoM(p,x));$('mMsg').textContent='All proposals for this market are back to waiting.';drawAll();return}const q=L.find(x=>x.key===(b.dataset.pu||b.dataset.ps||b.dataset.pz||b.dataset.pg));
+ if(b.dataset.pa==='pv'){S.ppv=!S.ppv;drawAll();return}
+ if(b.dataset.pa==='all'){let miss=0;L.filter(x=>!pState(x.key)).forEach(x=>{if(!useM(p,x))miss++});$('mMsg').textContent=miss?`${miss} proposal${miss===1?'':'s'} could not be placed: the spot was moved or removed on this plan.`:'All proposals for this market were applied to the plan.';drawAll();return}
+ if(!q)return;if(b.dataset.pg){const sp=findSpot(p,q.sec,q.c);if(sp){S.msel={f:sp.f.id,r:sp.ri,s:sp.si};drawAll();document.querySelector(`.msl[data-f="${sp.f.id}"][data-r="${sp.ri}"][data-s="${sp.si}"]`)?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})}else $('mMsg').textContent='That spot is no longer on this plan.';return}
+ if(b.dataset.pu&&!useM(p,q)){$('mMsg').textContent='That spot is no longer on this plan, so the proposal could not be placed.';return}
+ if(b.dataset.ps)S.prop[q.key]='skip';if(b.dataset.pz)undoM(p,q);drawAll()});
+/* ---------- draw + save ---------- */
+function drawAll(){isClose();
+ $('mVend').setAttribute('aria-selected',S.mode==='vend');$('mMkt').setAttribute('aria-selected',S.mode==='mkt');
+ $('vendTop').style.display=$('vend').style.display=S.mode==='vend'?'':'none';$('mkt').style.display=S.mode==='mkt'?'block':'none';
+ if(S.mode==='vend'){fillPicker();drawMachine();drawStats();drawDetail();drawChanges();drawProps();
+  $('vStock').setAttribute('aria-pressed',S.view==='stock');$('vSales').setAttribute('aria-pressed',S.view==='sales');$('visit').value=S.visit;$('slow').value=S.slow}
+ else{drawMarketTop();drawFloor();drawMDetail();drawMList();drawMProps();applyMktView()}
+ drawInsights();save()}
+function save(){const keep={prop:S.prop,ppv:S.ppv,medit:S.medit,mzoom:S.mzoom,mode:S.mode,mid:S.mid,view:S.view,visit:S.visit,slow:S.slow,edits:S.edits,log:S.log,newm:S.newm,route:S.route,mk:S.mk};try{localStorage.setItem(KEY,JSON.stringify(keep))}catch(e){}schedulePush()}
+
+
+/* ---------- shared with the team (Google) ---------- */
+const API=window.PLG_API||'';
+const SY={sh:{},meta:{},ready:false,timer:null,busy:false,again:false,poll:null};
+const sid=x=>String(x).replace(/[^A-Za-z0-9_-]/g,'_');
+function stable(v){if(Array.isArray(v))return '['+v.map(stable).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}';return JSON.stringify(v===undefined?null:v)}
+function sharedDocs(){const out={};
+ const mids=new Set([...Object.keys(S.edits),...Object.keys(S.newm),...S.log.map(x=>x.mid),...Object.keys(S.prop).filter(k=>k.startsWith('v|')).map(k=>k.split('|')[1])]);
+ for(const mid of mids){const d={id:mid,edits:S.edits[mid]||{},log:S.log.filter(x=>x.mid===mid),prop:{},newm:S.newm[mid]||null};
+  for(const k in S.prop)if(k.startsWith('v|'+mid+'|'))d.prop[k]=S.prop[k];
+  if(!Object.keys(d.edits).length&&!d.log.length&&!Object.keys(d.prop).length&&!d.newm)continue;out['vend/'+sid(mid)]=d}
+ for(const [id,p] of Object.entries(S.mk.plans)){const d={id,plan:p,prop:{}};if(p.seed)for(const k in S.prop)if(k.startsWith('m|'+p.seed+'|'))d.prop[k]=S.prop[k];out['mkt/'+sid(id)]=d}
+ return out}
+function applyDoc(path,d){
+ if(path.startsWith('vend/')){const mid=d.id;
+  if(d.edits&&Object.keys(d.edits).length)S.edits[mid]=d.edits;else delete S.edits[mid];
+  S.log=S.log.filter(x=>x.mid!==mid).concat(d.log||[]);
+  for(const k of Object.keys(S.prop))if(k.startsWith('v|'+mid+'|'))delete S.prop[k];Object.assign(S.prop,d.prop||{});
+  if(d.newm)S.newm[mid]=d.newm;else delete S.newm[mid]}
+ else{const id=d.id;if(!d.plan)return;S.mk.plans[id]=d.plan;const sd=d.plan.seed;
+  if(sd){for(const k of Object.keys(S.prop))if(k.startsWith('m|'+sd+'|'))delete S.prop[k];Object.assign(S.prop,d.prop||{})}}}
+function dropDoc(path,old){if(!old)return;
+ if(path.startsWith('vend/')){const mid=old.id;delete S.edits[mid];delete S.newm[mid];S.log=S.log.filter(x=>x.mid!==mid);for(const k of Object.keys(S.prop))if(k.startsWith('v|'+mid+'|'))delete S.prop[k];if(S.mid===mid&&!base(mid))S.mid=D.machines[0].id}
+ else{delete S.mk.plans[old.id];if(S.mk.cur===old.id){S.mk.cur=Object.keys(S.mk.plans)[0]||null;S.msel=null}}}
+function setSync(t,bad){const el=$('sync');if(el){el.textContent=t;el.style.color=bad?'#b3261e':''}}
+function schedulePush(){if(!SY.ready)return;clearTimeout(SY.timer);SY.timer=setTimeout(push,900)}
+async function api(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+async function push(){if(!SY.ready)return;if(SY.busy){SY.again=true;return}SY.busy=true;
+ try{const cur=sharedDocs();const ops=[];const sent={};
+  for(const [p,d] of Object.entries(cur)){const j=stable(d);if(SY.sh[p]===j)continue;ops.push({path:p,json:j});sent[p]=j}
+  for(const p of Object.keys(SY.sh))if(!(p in cur))ops.push({path:p,json:null});
+  if(ops.length){setSync('Saving…');const r=await api({code:TEAM.code,by:TEAM.name,ops});if(!r||!r.ok)throw new Error('save');
+   for(const o of ops){if(o.json===null){delete SY.sh[o.path];delete SY.meta[o.path]}else{SY.sh[o.path]=o.json;SY.meta[o.path]={by:TEAM.name,at:r.now}}}}
+  setSync(navigator.onLine===false?'Offline: changes will save when you are back online.':'Shared with your team · all changes saved')}
+ catch(e){setSync(navigator.onLine===false?'Offline: changes are kept on this device and will save when you are back online.':'Could not save just now. Changes are kept on this device and will retry.',true);clearTimeout(SY.timer);SY.timer=setTimeout(push,20000)}
+ SY.busy=false;if(SY.again){SY.again=false;schedulePush()}}
+function takeDocs(docs){let ch=false;const local=sharedDocs();
+ for(const [p,v] of Object.entries(docs)){SY.meta[p]={by:v.by||'',at:+v.at||0};const j=String(v.json);if(SY.sh[p]===j)continue;
+  if(SY.ready&&local[p]&&SY.sh[p]!==undefined&&stable(local[p])!==SY.sh[p])continue; // a local change is waiting to save
+  let d;try{d=JSON.parse(j)}catch(e){continue}applyDoc(p,d);SY.sh[p]=j;ch=true}
+ for(const p of Object.keys(SY.sh))if(!(p in docs)){let old=null;try{old=JSON.parse(SY.sh[p])}catch(e){}dropDoc(p,old);delete SY.sh[p];ch=true}
+ return ch}
+async function pull(){if(!API)return null;const r=await fetch(API+'?code='+encodeURIComponent(TEAM.code)+'&t='+Date.now());const x=await r.json();if(!x.ok)throw new Error(x.error||'read');return x.docs}
+function whoLine(el,path){if(!el)return;const m=SY.meta[path];if(!m||!m.at)return;const old=el.querySelector('.who');if(old)old.remove();
+ const p=document.createElement('p');p.className='who mute';p.style.fontSize='13px';
+ p.textContent='Last saved '+(m.by?'by '+m.by+' ':'')+new Date(m.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});el.appendChild(p)}
+async function startSync(){
+ if(!API){setSync('Saved on this device only (shared saving is not set up yet).');return}
+ setSync('Connecting to the shared copy…');
+ let docs=null;try{docs=await Promise.race([pull(),new Promise((_,j)=>setTimeout(()=>j(new Error('t')),15000))])}catch(e){}
+ if(!docs){setSync('Could not reach the shared copy. Changes are saved on this device for now.',true);setTimeout(startSync,60000);return}
+ SY.ready=false;takeDocs(docs);SY.ready=true;drawAll();push();
+ const tick=async()=>{if(document.hidden||SY.busy)return;try{const d=await pull();if(takeDocs(d))drawAll()}catch(e){}};
+ clearInterval(SY.poll);SY.poll=setInterval(tick,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});addEventListener('online',()=>{tick();schedulePush()})}
+
+/* ---------- vending events ---------- */
+function setEdit(mid,c,patch){const m=base(mid);const r=m.c.find(x=>x[0]===c);const b={code:r[1]||'',p:r[6]||0,par:r[4]||0};const e=(S.edits[mid]=S.edits[mid]||{});const n={...(e[c]||{}),...patch};for(const k of Object.keys(n))if(n[k]===b[k])delete n[k];if(Object.keys(n).length)e[c]=n;else delete e[c]}
+const snap=mid=>JSON.parse(JSON.stringify(S.edits[mid]||{}));
+$('mVend').onclick=()=>{S.mode='vend';drawAll()};$('mMkt').onclick=()=>{S.mode='mkt';drawAll()};
+$('route').onchange=e=>{const r=e.target.value;const ms=allMachines().filter(m=>rOf(m)===r).sort((a,b)=>a.l.localeCompare(b.l)||mShort(a).localeCompare(mShort(b)));goMachine(ms[0])};
+$('acct').onchange=e=>{const cur=base(S.mid);const ms=allMachines().filter(m=>rOf(m)===rOf(cur)&&m.l===e.target.value).sort((a,b)=>mShort(a).localeCompare(mShort(b)));goMachine(ms[0])};
+$('mach').onchange=e=>goMachine(base(e.target.value));
+$('find').addEventListener('change',e=>{const v=e.target.value;const m=allMachines().find(m=>mlabel(m)===v)||allMachines().find(m=>v&&(m.a===v.replace('#','')||mlabel(m).toLowerCase().includes(v.toLowerCase())));if(m){goMachine(m);e.target.blur()}});
+$('find').addEventListener('focus',e=>e.target.select());
+$('newBtn').onclick=()=>$('newbox').classList.add('on');$('nCancel').onclick=()=>$('newbox').classList.remove('on');
+$('nGo').onclick=()=>{const fam=$('nFam').value;const tpl=TPL[fam];if(!tpl)return;const id='n-'+uid();const name=$('nName').value.trim()||'New account';
+ S.newm[id]={id,isNew:true,a:'',l:name,pl:'',t:tpl.t,rt:'',f:fam,mo:'',c:tpl.c.map(r=>[r[0],'',0,0,r[5],r[5],0])};S.mid=id;S.sel=null;$('newbox').classList.remove('on');$('nName').value='';drawAll()};
+$('delNew').onclick=()=>{const m=base(S.mid);if(!m||!m.isNew)return;delete S.newm[S.mid];delete S.edits[S.mid];S.log=S.log.filter(x=>x.mid!==S.mid);S.mid=D.machines[0].id;drawAll()};
+$('vStock').onclick=()=>{S.view='stock';drawAll()};$('vSales').onclick=()=>{S.view='sales';drawAll()};
+$('visit').onchange=e=>{S.visit=Math.max(1,+e.target.value||7);drawAll()};$('slow').onchange=e=>{S.slow=Math.max(0,+e.target.value||0);drawAll()};
+function pick(c){
+ if(S.swap&&S.swap!==c){const all=slots(S.mid);const a=all.find(s=>s.c===S.swap),b=all.find(s=>s.c===c);const prev=snap(S.mid);
+  setEdit(S.mid,a.c,{code:b.code,p:b.p});setEdit(S.mid,b.c,{code:a.code,p:a.p});
+  S.log.push({mid:S.mid,prev,text:`Swap coil ${a.c} (${iname(a.code)||'empty'}) with coil ${b.c} (${iname(b.code)||'empty'})`});S.swap=null;S.sel=c;drawAll();return}
+ S.sel=c;S.swap=null;drawAll()}
+$('glass').addEventListener('click',e=>{const b=e.target.closest('.sl');if(b)pick(b.dataset.c)});
+$('ins').addEventListener('click',e=>{const b=e.target.closest('.rk');if(b){pick(b.dataset.c);$('cab').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+function itemChanged(prefix){const c=pickedCode(prefix+'it');if(c&&c!==true){$(prefix+'p').value=(+iprice(c)||0).toFixed(2);const ph=$(prefix==='v'?'detail':'mDetail').querySelector('.photo .ph');if(ph)ph.outerHTML=phHTML(c)}}
+$('detail').addEventListener('change',e=>{if(e.target.id==='vit')itemChanged('v');if(e.target.id==='vimg')upload(e.target,slots(S.mid).find(x=>x.c===S.sel)?.code)});
+$('detail').addEventListener('click',e=>{const a=e.target.dataset.act;if(!a)return;const s=slots(S.mid).find(x=>x.c===S.sel);if(!s)return;
+ if(a==='swap'){S.swap=S.swap?null:S.sel;drawAll()}
+ if(a==='clear'&&s.code){const prev=snap(S.mid);setEdit(S.mid,s.c,{code:'',p:0});S.log.push({mid:S.mid,prev,text:`Coil ${s.c}: empty it (was ${iname(s.code)})`});drawAll()}});
+$('detail').addEventListener('submit',e=>{e.preventDefault();const s=slots(S.mid).find(x=>x.c===S.sel);if(!s)return;
+ const code=pickedCode('vit');if(code===null){$('msg').textContent='Pick an item from the list (type part of its name).';return}
+ const p=Math.round((+$('vp').value||0)*100)/100,par=Math.max(0,Math.min(s.cap||999,Math.round(+$('vpar').value||0)));
+ const bits=[];if(code!==s.code)bits.push(`item ${iname(s.code)||'empty'} → ${iname(code)||'empty'}`);if(p!==s.p)bits.push(`price ${money(s.p)} → ${money(p)}`);if(par!==s.par)bits.push(`par ${s.par} → ${par}`);
+ if(!bits.length)return;const prev=snap(S.mid);setEdit(S.mid,s.c,{code,p,par});S.log.push({mid:S.mid,prev,text:`Coil ${s.c}: ${bits.join(', ')}`});drawAll();$('msg').textContent=code?fitMsg(vFit(S.mid,s.c),code,'coil '+s.c,false):''});
+$('undo').onclick=()=>{let i=-1;S.log.forEach((x,j)=>{if(x.mid===S.mid)i=j});if(i<0)return;const x=S.log.splice(i,1)[0];S.edits[x.mid]=x.prev;drawAll()};
+$('reset').onclick=()=>{S.log=S.log.filter(x=>x.mid!==S.mid);delete S.edits[S.mid];S.sel=null;drawAll()};
+async function copyText(txt,el){try{await navigator.clipboard.writeText(txt);el.textContent='Copied. Paste it into an email or Seed note.';return true}catch(e){el.textContent='Copy was blocked here. Select the list and copy it by hand.';return false}}
+$('copy').onclick=()=>{const m=base(S.mid);if(!m)return;const head=m.isNew?`New machine plan: ${m.l} (${m.f})`:`${m.f} — ${m.l}${m.pl?', '+m.pl:''} (asset ${m.a}, route ${m.rt})`;
+ const body=m.isNew?slots(S.mid).filter(s=>s.code).map(s=>`${s.c}: ${iname(s.code)} (${s.code}) ${money(s.p)}, par ${s.par}`):S.log.filter(x=>x.mid===S.mid).map((x,i)=>`${i+1}. ${x.text}`);
+ copyText(head+'\n'+(body.join('\n')||'No changes'),$('msg'))};
+async function upload(inp,code){if(!inp.files[0]||!code)return;try{const bm=await createImageBitmap(inp.files[0]);const k=Math.min(1,200/bm.width,160/bm.height);const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);PH[code]=c.toDataURL('image/jpeg',.82);try{localStorage.setItem('planogram-v1-photos',JSON.stringify(PH))}catch(e){}drawAll()}catch(e){}}
+
+/* ---------- market events ---------- */
+$('mPlan').onchange=e=>{S.mk.cur=e.target.value||null;S.msel=null;drawAll()};
+$('mRoute').onchange=e=>{const r=e.target.value;const prt=p=>p.seed?(p.rt||'none'):(p.rt||'new');const hit=Object.entries(S.mk.plans).filter(([,p])=>prt(p)===r).sort((a,b)=>a[1].name.localeCompare(b[1].name))[0];if(hit){S.mk.cur=hit[0];S.msel=null;drawAll()}};
+$('mRt').onchange=e=>{const p=plan();if(p){p.rt=e.target.value;drawAll()}};
+$('mCreate').onclick=()=>{const name=$('mNew').value.trim()||'New market';const id=uid();let fx=[],note='';const from=$('mFrom').value;
+ if(from){const mk=MKTS.find(m=>m.id===from);const r=importMarket(mk);fx=r.fx;note=`Started from ${mk.n} in Seed.`}
+ S.mk.plans[id]={name,fx,note};S.mk.cur=id;S.msel=null;$('mNew').value='';drawAll()};
+$('mDel').onclick=()=>{if(!plan())return;delete S.mk.plans[S.mk.cur];S.mk.cur=Object.keys(S.mk.plans)[0]||null;S.msel=null;drawAll()};
+$('addfx').onclick=e=>{const t=e.target.dataset.add;if(!t||!plan())return;plan().fx.push(newFx(t));drawAll()};
+$('floor').addEventListener('click',e=>{const p=plan();if(!p)return;const b=e.target.closest('button');if(!b)return;
+ if(b.classList.contains('msl')){S.msel={f:b.dataset.f,r:+b.dataset.r,s:+b.dataset.s};drawAll();return}
+ const f=p.fx.find(x=>x.id===b.dataset.f);if(!f)return;const i=p.fx.indexOf(f);
+ if(b.dataset.rc){const r=f.rows[+b.dataset.r];if(b.dataset.rc==='add')r.slots.push(null);if(b.dataset.rc==='sub'&&r.slots.length>1)r.slots.pop();if(b.dataset.rc==='sp'){r.sp=SPNEXT[r.sp||'std'];drawAll();return}if(b.dataset.rc==='del'){f.rows.splice(+b.dataset.r,1);if(!f.rows.length&&(f.type==='pegbar'||f.type==='board'))p.fx.splice(i,1)}S.msel=null;drawAll();return}
+ const c=b.dataset.fc;if(c==='shelf'||c==='hook'||c==='basket')f.rows.push(newRow(c,c==='basket'?(f.type==='pegbar'||f.type==='board'?2:3):f.type==='kiosk'||f.type==='pegbar'||f.type==='board'?4:6));
+ if(c==='left'&&i>0)[p.fx[i-1],p.fx[i]]=[p.fx[i],p.fx[i-1]];if(c==='right'&&i<p.fx.length-1)[p.fx[i+1],p.fx[i]]=[p.fx[i],p.fx[i+1]];
+ if(c==='remove'){p.fx.splice(i,1);S.msel=null}drawAll()});
+$('floor').addEventListener('change',e=>{const id=e.target.dataset.fn;if(!id)return;const f=plan().fx.find(x=>x.id===id);if(f){f.name=e.target.value.trim()||f.name;drawAll()}});
+$('mDetail').addEventListener('change',e=>{if(e.target.id==='mit')itemChanged('m');if(e.target.id==='mimg'){const t=mslot();upload(e.target,t&&t.x&&t.x.code)}});
+$('mDetail').addEventListener('click',e=>{if(e.target.dataset.act!=='clear')return;const t=mslot();if(t){t.row.slots[S.msel.s]=null;drawAll()}});
+$('mDetail').addEventListener('submit',e=>{e.preventDefault();const t=mslot();if(!t)return;const code=pickedCode('mit');if(code===null){$('mMsg').textContent='Pick an item from the list (type part of its name).';return}
+ const fw=code?fitMsg(mFit(plan(),t.f,t.x),code,'this spot',true):'';t.row.slots[S.msel.s]=code?{...(t.x&&t.x.c?{c:t.x.c}:{}),code,p:Math.round((+$('mp').value||0)*100)/100,par:Math.max(0,Math.round(+$('mpar').value||0)),w:Math.max(1,Math.min(12,Math.round(+($('mfac')&&$('mfac').value)||1)))}:null;$('mMsg').textContent='';
+ const n=t.row.slots.length;if(code&&S.msel.s<n-1&&!fw)S.msel.s++;drawAll();$('mMsg').textContent=fw});
+$('mCopy').onclick=()=>{const p=plan();if(!p)return;const out=[`Market plan: ${p.name}`];p.fx.forEach(f=>{out.push('',f.name);f.rows.forEach((r,ri)=>{const it=r.slots.map((x,si)=>x&&x.code?`  ${si+1}. ${iname(x.code)} (${x.code}) ${money(x.p)}, par ${x.par}`:null).filter(Boolean);if(it.length)out.push(` ${r.kind==='basket'?'Basket row':r.kind==='hook'?'Hook row':'Shelf'} ${ri+1}`,...it)})});copyText(out.join('\n'),$('mMsg'))};
+
+addEventListener('claude:export',e=>{if(S.mode==='vend')e.detail.setRows('#glass',slots(S.mid).map(s=>({Coil:s.c,Item:iname(s.code)||'Empty',Code:s.code,Price:money(s.p),Par:s.par,Capacity:s.cap})));
+ else{const rows=[];const p=plan();p&&p.fx.forEach(f=>f.rows.forEach((r,ri)=>r.slots.forEach((x,si)=>rows.push({Fixture:f.name,Row:ri+1,Spot:si+1,Item:x?iname(x.code):'Empty',Code:x?x.code:'',Price:x?money(x.p):'',Par:x?x.par:''}))));e.detail.setRows('#floor',rows)}});
+
+/* ---------- boot ---------- */
+let TPL={};
+async function load(){
+ const B=TEAM.bundle;const m=B['machines.json'],c=B['catalog.json'],k=B['markets.json'];
+ D=m;CAT=c;MKTS=k;if(D.pulled){const dt=new Date(D.pulled+'T12:00:00');$('sub').textContent=`Every Michigan machine's live planogram and 30-day sales from Seed, refreshed ${dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}. Plan changes with the item drop-down, start a blank machine for a new account, or build a market.`}if(B['proposals.json'])PR=B['proposals.json'];if(B['fits.json'])FIT=B['fits.json'];D.machines.forEach(x=>BY[x.id]=x);
+ const fams={};D.machines.forEach(x=>{if(x.c.length>(fams[x.f]?.c.length||0))fams[x.f]=x});TPL=fams;
+ const cnt={};D.machines.forEach(x=>cnt[x.f]=(cnt[x.f]||0)+1);
+ $('nFam').innerHTML=Object.keys(fams).sort((a,b)=>cnt[b]-cnt[a]).map(f=>`<option value="${esc(f)}">${esc(f)} (${fams[f].c.length} coils)</option>`).join('');
+ buildIndex();
+ $('mFrom').innerHTML='<option value="">Blank floor</option>'+MKTS.map(x=>`<option value="${esc(x.id)}">Copy ${esc(x.n)}</option>`).join('');
+}
+const start=async d=>{try{const k=JSON.parse(localStorage.getItem(KEY)||'null');if(k)Object.assign(S,k)}catch(e){}if(d&&d.mid)Object.assign(S,d);S.mk=S.mk||{plans:{},cur:null};S.prop=S.prop||{};
+ try{await load()}catch(e){$('glass').innerHTML='<p style="color:#ffd5df;margin:20px">Could not load the machine data. Reload the page to try again.</p>';return}
+ if(!base(S.mid))S.mid=BY['1033']?'1033':D.machines[0].id;seedMarkets();drawAll();startSync()};
+window.plgGate().then(()=>start({}));
+}
+</script>
+</body></html>
